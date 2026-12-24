@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Türkiye Esnaflık Simülatörü v10.8 — Açık Dünya &amp; Rakip Çeşitliliği</title>
+  <title>Türkiye Esnaflık Simülatörü v10.9 — Stabilite &amp; Açık Dünya Cilası</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -87,7 +87,7 @@
         <div class="absolute inset-0 hero-grad flex flex-col justify-end p-6 sm:p-8 text-white">
           <div class="flex flex-wrap gap-2 mb-2">
             <span class="text-xs font-semibold tracking-wider uppercase bg-emerald-700/90 px-3 py-1 rounded-full">2026 Türkiye Piyasası</span>
-            <span class="text-xs font-semibold tracking-wider uppercase bg-amber-500/90 text-stone-950 px-3 py-1 rounded-full">v10.8 Açık Dünya &amp; Rakipler</span>
+            <span class="text-xs font-semibold tracking-wider uppercase bg-amber-500/90 text-stone-950 px-3 py-1 rounded-full">v10.9 Kararlı Sürüm</span>
           </div>
           <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Esnaflık Simülatörü</h1>
           <p class="text-stone-200 text-sm sm:text-base mt-1 max-w-xl">
@@ -3619,7 +3619,36 @@
         pc.speed *= 0.85;
       }
       pc.x = Math.max(40, Math.min(WORLD_W - 40, pc.x));
-      pc.y = Math.max(60, Math.min(WORLD_H - 40, pc.y));
+      pc.y = Math.max(152, Math.min(WORLD_H - 40, pc.y));
+
+      // Smooth building collision push-out (prevents driving over rooftops)
+      const carRad = 18;
+      getWorldLandmarks().forEach(b => {
+        if (b.id === 'w_hwy') return;
+        const cx = Math.max(b.x, Math.min(pc.x, b.x + b.w));
+        const cy = Math.max(b.y, Math.min(pc.y, b.y + b.h));
+        const dx = pc.x - cx, dy = pc.y - cy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < carRad * carRad) {
+          if (d2 > 0.0001) {
+            const d = Math.sqrt(d2);
+            const push = carRad - d;
+            pc.x += (dx / d) * push;
+            pc.y += (dy / d) * push;
+          } else {
+            // Inside rect edge fallback: push to closest edge
+            const dL = pc.x - b.x, dR = (b.x + b.w) - pc.x, dT = pc.y - b.y, dB = (b.y + b.h) - pc.y;
+            const m = Math.min(dL, dR, dT, dB);
+            if (m === dL) pc.x = b.x - carRad;
+            else if (m === dR) pc.x = b.x + b.w + carRad;
+            else if (m === dT) pc.y = b.y - carRad;
+            else pc.y = b.y + b.h + carRad;
+          }
+          if (pc.tx !== null && pc.tx >= b.x && pc.tx <= b.x + b.w && pc.ty >= b.y && pc.ty <= b.y + b.h) {
+            pc.tx = null; pc.ty = null;
+          }
+        }
+      });
 
       // Update roaming NPC cars
       SIM_STATE.worldNpcs.forEach(n => {
@@ -3701,13 +3730,18 @@
           ctx.beginPath(); ctx.arc(sp.x, sp.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(sp.icon, sp.x, sp.y + 1);
-          if (Math.hypot(pc.x - sp.x, pc.y - sp.y) < 34) {
+          if (Math.hypot(pc.x - sp.x, pc.y - sp.y) < 36) {
             SIM_STATE.claimedSpots.push(sp.id);
             state.cash += sp.cash;
-            addXp(sp.xp, 'Keşif');
+            state.xp += sp.xp;
+            if (typeof __lastHudCash !== 'undefined') __lastHudCash = state.cash;
+            if (typeof __lastHudXp !== 'undefined') __lastHudXp = state.xp;
+            const hc = document.getElementById('hud-cash'); if (hc) hc.textContent = fmtTL(state.cash);
+            const hn = document.getElementById('hud-networth'); if (hn) hn.textContent = fmtTL(calcNetWorth());
+            spawnFloatText(`+${fmtTL(sp.cash)}`, 'text-emerald-300', 0, -10);
             sfxCash(); hapticCash();
             toast(`${sp.icon} ${sp.title}! +${fmtTL(sp.cash)} & +${sp.xp} XP`, 'ok');
-            saveGame(); renderAll();
+            saveGame();
           }
         }
       });
@@ -3793,10 +3827,28 @@
       }
       ctx.restore();
 
-      // Mini-map overlay (screen space)
+      // Screen-space Weather Overlay (rain / snow / fog) + Mini-map
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.scale(cw / viewW, ch / viewH);
+      if (weatherInfo.key === 'rain' && SIM_STATE.rain) {
+        ctx.strokeStyle = 'rgba(186,230,253,0.52)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        SIM_STATE.rain.forEach(d => {
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - d.len * 0.2, d.y + d.len);
+        });
+        ctx.stroke();
+      } else if (weatherInfo.key === 'snow' && SIM_STATE.snow) {
+        ctx.fillStyle = 'rgba(255,255,255,0.84)';
+        SIM_STATE.snow.forEach(f => {
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (weatherInfo.key === 'fog') {
+        ctx.fillStyle = 'rgba(226,232,240,0.28)';
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
       const mw = 148, mh = 84, mx = viewW - mw - 12, my = viewH - mh - 12;
       ctx.fillStyle = 'rgba(15,23,42,0.82)';
       simDrawRoundedRect(ctx, mx, my, mw, mh, 10); ctx.fill();
@@ -3812,6 +3864,8 @@
       });
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath(); ctx.arc(mx + (pc.x / WORLD_W) * mw, my + (pc.y / WORLD_H) * mh, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.textBaseline = 'alphabetic';
       ctx.restore();
 
       // Update proximity bar DOM
@@ -3823,6 +3877,7 @@
           nearBar.classList.remove('hidden');
           nearTxt.textContent = `${nearest.icon} ${nearest.title}`;
           nearAct.onclick = () => {
+            resetExploreKeys();
             sfxClick(); hapticTap();
             if (nearest.tab === '__citymap__') openCityMapModal();
             else { activeTab = nearest.tab; renderAll(); }
@@ -3835,14 +3890,21 @@
       SIM_STATE.raf = requestAnimationFrame(simRenderFrame);
     }
 
+    function resetExploreKeys() {
+      EXPLORE_KEYS.up = false; EXPLORE_KEYS.down = false; EXPLORE_KEYS.left = false; EXPLORE_KEYS.right = false;
+    }
+    window.addEventListener('blur', resetExploreKeys);
     window.addEventListener('keydown', (e) => {
       if (!SIM_STATE || !SIM_STATE.exploreMode) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       const k = e.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') { EXPLORE_KEYS.up = true; e.preventDefault(); }
       if (k === 'arrowdown' || k === 's') { EXPLORE_KEYS.down = true; e.preventDefault(); }
       if (k === 'arrowleft' || k === 'a') { EXPLORE_KEYS.left = true; e.preventDefault(); }
       if (k === 'arrowright' || k === 'd') { EXPLORE_KEYS.right = true; e.preventDefault(); }
       if ((k === 'e' || k === 'enter') && SIM_STATE.nearLandmark) {
+        resetExploreKeys();
         const nl = SIM_STATE.nearLandmark;
         if (nl.tab === '__citymap__') openCityMapModal();
         else { activeTab = nl.tab; renderAll(); }
@@ -3945,6 +4007,7 @@
         expBtn.onclick = () => {
           ensureExploreState();
           SIM_STATE.exploreMode = !SIM_STATE.exploreMode;
+          resetExploreKeys();
           sfxClick(); hapticTap(); syncExpUi();
         };
       }
@@ -3960,6 +4023,7 @@
         const dir = btn.dataset.drive;
         const on = (e) => { e.preventDefault(); EXPLORE_KEYS[dir] = true; };
         const off = () => { EXPLORE_KEYS[dir] = false; };
+        btn.style.touchAction = 'none';
         btn.addEventListener('pointerdown', on);
         btn.addEventListener('pointerup', off);
         btn.addEventListener('pointerleave', off);
@@ -6029,10 +6093,10 @@
     // =========================================================================
     function ensureFxPortfolio() {
       if (!state) return;
-      if (typeof state.usd !== 'number') state.usd = 0;
-      if (typeof state.usdAvgCost !== 'number') state.usdAvgCost = state.fxRate || 41.20;
-      if (typeof state.goldGr !== 'number') state.goldGr = 0;
-      if (typeof state.goldAvgCost !== 'number') state.goldAvgCost = state.goldPrice || 3850;
+      if (!Number.isFinite(state.usd) || state.usd < 0) state.usd = 0;
+      if (!Number.isFinite(state.usdAvgCost) || state.usdAvgCost <= 0) state.usdAvgCost = state.fxRate || 41.20;
+      if (!Number.isFinite(state.goldGr) || state.goldGr < 0) state.goldGr = 0;
+      if (!Number.isFinite(state.goldAvgCost) || state.goldAvgCost <= 0) state.goldAvgCost = state.goldPrice || 3850;
     }
 
     function getFxQuotes() {
