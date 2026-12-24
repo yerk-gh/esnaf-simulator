@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Türkiye Esnaflık Simülatörü v8.1 — Hasar Şeması &amp; Sanayi Süresi</title>
+  <title>Türkiye Esnaflık Simülatörü v9.3 — Mobil &amp; Ekran İyileştirmeleri</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -22,22 +22,37 @@
     @keyframes popIn { from { opacity: 0; transform: scale(0.97) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
     .pop-in { animation: popIn .18s ease-out; }
     button, select, input { touch-action: manipulation; }
-    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
-    html, body { max-width: 100%; overflow-x: hidden; }
+    .safe-top { padding-top: max(0.375rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    html, body { max-width: 100%; overflow-x: clip; }
+    body { min-height: 100vh; min-height: 100dvh; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .nav-fade-wrap { position: relative; }
+    .nav-fade-wrap::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 24px;
+      pointer-events: none;
+      background: linear-gradient(to left, rgba(255,255,255,0.95), rgba(255,255,255,0));
+    }
+    @media (min-width: 768px) {
+      .nav-fade-wrap::after { display: none; }
+    }
     @media (max-width: 767px) {
       input[type="text"], input[type="number"], select { font-size: 16px !important; }
-      .nav-tab { padding: 0.5rem 0.7rem !important; font-size: 0.75rem !important; min-height: 36px; }
+      .nav-tab { padding: 0.42rem 0.68rem !important; font-size: 0.74rem !important; min-height: 34px; }
     }
+    #sticky-top-shell { -webkit-transform: translateZ(0); transform: translateZ(0); }
+    #btn-next-day-m, #btn-next-day { position: relative; z-index: 40; pointer-events: auto; }
   </style>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
+<body class="min-h-[100dvh] flex flex-col overflow-x-clip">
 
   <!-- TOAST -->
-  <div id="toast-box" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <div id="toast-box" class="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 z-[60] flex flex-col gap-2 sm:max-w-sm pointer-events-none safe-bottom"></div>
 
   <!-- ANA MENÜ / BAŞLANGIÇ EKRANI -->
   <section id="screen-menu" class="min-h-screen flex items-center justify-center p-4">
@@ -48,7 +63,7 @@
         <div class="absolute inset-0 hero-grad flex flex-col justify-end p-6 sm:p-8 text-white">
           <div class="flex flex-wrap gap-2 mb-2">
             <span class="text-xs font-semibold tracking-wider uppercase bg-emerald-700/90 px-3 py-1 rounded-full">2026 Türkiye Piyasası</span>
-            <span class="text-xs font-semibold tracking-wider uppercase bg-amber-500/90 text-stone-950 px-3 py-1 rounded-full">v8.1 Hasar Şeması &amp; Sanayi Süresi</span>
+            <span class="text-xs font-semibold tracking-wider uppercase bg-amber-500/90 text-stone-950 px-3 py-1 rounded-full">v9.3 Mobil &amp; Ekran Sistemi</span>
           </div>
           <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Esnaflık Simülatörü</h1>
           <p class="text-stone-200 text-sm sm:text-base mt-1 max-w-xl">
@@ -125,80 +140,83 @@
 
   <!-- ANA OYUN EKRANI -->
   <div id="screen-game" class="hidden flex-1 flex flex-col">
-    <!-- ÜST BAR -->
-    <header id="game-header" class="bg-[#23352f] text-white shadow-md sticky top-0 z-30 transition-colors duration-300">
-      <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 space-y-2 md:space-y-0 md:flex md:items-center md:justify-between md:gap-3">
-        <!-- Üst Satır: Menü + Avatar + İsim + Yeni Gün -->
-        <div class="flex items-center justify-between gap-2 min-w-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <button id="btn-back-menu" title="Ana Menü" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold cursor-pointer shrink-0">
-              Menü
-            </button>
-            <img id="hud-avatar" src="data:image/jpeg;base64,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" alt="Karakter" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-amber-400/90 shrink-0" />
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h2 id="hud-shop" class="font-bold text-xs sm:text-base truncate">Çamlık Oto &amp; Emlak</h2>
-                <span id="hud-day" class="text-[10px] sm:text-[11px] bg-emerald-600/85 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold shrink-0">Gün 1</span>
-              </div>
-              <div class="flex items-center gap-1.5 mt-0.5">
-                <span id="hud-level" class="text-[10px] sm:text-[11px] font-bold text-amber-300 whitespace-nowrap">Lv. 1 • Çırak</span>
-                <div class="w-16 sm:w-28 h-1.5 bg-white/20 rounded-full overflow-hidden">
-                  <div id="hud-xp-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:0%"></div>
+    <!-- SABİT ÜST KABUK (HEADER + SEKME MENÜSÜ ÇAKIŞMASIZ) -->
+    <div id="sticky-top-shell" class="sticky top-0 z-30 shadow-md">
+      <!-- ÜST BAR -->
+      <header id="game-header" class="bg-[#23352f] text-white safe-top transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-1.5 sm:py-2.5 space-y-1.5 md:space-y-0 md:flex md:items-center md:justify-between md:gap-3">
+          <!-- Üst Satır: Menü + Avatar + İsim + (Mobilde Ses & Yeni Gün) -->
+          <div class="flex items-center justify-between gap-2 min-w-0 w-full md:w-auto md:flex-1">
+            <div class="flex items-center gap-2 flex-1 min-w-0 overflow-hidden">
+              <button id="btn-back-menu" title="Ana Menü" class="px-2 sm:px-2.5 min-h-[36px] rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-[11px] sm:text-xs font-semibold cursor-pointer shrink-0 transition">
+                Menü
+              </button>
+              <div id="hud-avatar-wrap" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-amber-400/90 shrink-0 bg-emerald-900 flex items-center justify-center"></div>
+              <div class="flex-1 min-w-0 overflow-hidden">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <h2 id="hud-shop" class="font-bold text-xs sm:text-base truncate min-w-0">Çamlık Oto &amp; Emlak</h2>
+                  <span id="hud-day" class="text-[10px] sm:text-[11px] bg-emerald-600/90 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold shrink-0 tabular-nums">Gün 1</span>
                 </div>
-                <span id="hud-xp-text" class="text-[9px] sm:text-[10px] text-stone-300 whitespace-nowrap">0/200 XP</span>
+                <div class="flex items-center gap-1.5 mt-0.5 min-w-0 overflow-hidden">
+                  <span id="hud-level" class="text-[10px] sm:text-[11px] font-bold text-amber-300 truncate max-w-[92px] sm:max-w-none shrink">Lv. 1 • Çırak</span>
+                  <div class="w-12 sm:w-28 h-1.5 bg-white/20 rounded-full overflow-hidden shrink-0">
+                    <div id="hud-xp-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:0%"></div>
+                  </div>
+                  <span id="hud-xp-text" class="text-[9px] sm:text-[10px] text-stone-300 truncate hidden sm:inline tabular-nums">0/200 XP</span>
+                </div>
               </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 md:hidden">
+              <button id="btn-sound-m" type="button" title="Ses Aç/Kapa" class="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-sm cursor-pointer transition">🔊</button>
+              <button id="btn-next-day-m" type="button" class="min-h-[38px] px-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 font-extrabold text-[11px] cursor-pointer shadow-sm whitespace-nowrap transition flex items-center justify-center gap-1">
+                <span>Yeni Gün</span><span aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0 md:hidden">
-            <button id="btn-sound-m" title="Ses Aç/Kapa" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">🔊</button>
-            <button id="btn-next-day-m" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-[11px] cursor-pointer shadow-sm whitespace-nowrap">
+          <!-- Alt Satır (Mobilde 4'lü kompakt ızgara, PC'de yan yana) -->
+          <div class="grid grid-cols-4 md:flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs shrink-0">
+            <div class="bg-white/10 rounded-lg sm:rounded-xl px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left min-w-0">
+              <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">Kasa</span>
+              <span id="hud-cash" class="font-bold text-emerald-300 truncate block tabular-nums">1.6M</span>
+            </div>
+            <div class="bg-white/10 rounded-lg sm:rounded-xl px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left min-w-0">
+              <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">Varlık</span>
+              <span id="hud-networth" class="font-bold truncate block tabular-nums">1.6M</span>
+            </div>
+            <button id="btn-overtime" type="button" title="Ek Mesai (+2 Enerji)" class="bg-white/10 hover:bg-white/20 active:scale-95 rounded-lg sm:rounded-xl px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left cursor-pointer min-w-0 transition">
+              <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">Enerji</span>
+              <span id="hud-energy" class="font-bold text-amber-300 block tabular-nums">⚡ 4/4</span>
+            </button>
+            <div class="bg-white/10 rounded-lg sm:rounded-xl px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left min-w-0">
+              <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">İtibar</span>
+              <span id="hud-rep" class="font-bold block tabular-nums">50/100</span>
+            </div>
+            <button id="btn-sound" type="button" title="Ses Aç/Kapa" class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 cursor-pointer transition">🔊</button>
+            <button id="btn-next-day" type="button" class="hidden md:inline-flex items-center px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 font-extrabold text-xs cursor-pointer shadow-sm whitespace-nowrap transition">
               Yeni Gün →
             </button>
           </div>
         </div>
-
-        <!-- Alt Satır (Mobilde 4'lü kompakt ızgara, PC'de yan yana) -->
-        <div class="grid grid-cols-4 md:flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
-          <div class="bg-white/10 rounded-lg sm:rounded-xl px-2 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left">
-            <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">Kasa</span>
-            <span id="hud-cash" class="font-bold text-emerald-300 truncate block">1.6M</span>
+        <!-- PİYASA GÜNDEMİ ŞERİDİ -->
+        <div class="bg-[#1a2823] border-t border-white/10">
+          <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-1 flex items-center justify-between gap-2 text-[10px] sm:text-xs min-w-0">
+            <div class="truncate min-w-0">
+              <span class="font-semibold text-amber-300">Gündem:</span>
+              <span id="hud-news" class="text-stone-200 ml-1">Sakin Piyasa</span> <span id="hud-fx-badge" class="ml-1.5 text-[9px] sm:text-[10px] font-bold bg-white/10 text-amber-200 px-1.5 py-0.5 rounded hidden md:inline">💵 41,20 ₺ • 🪙 3.850 ₺</span>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0"><span id="hud-city-badge" class="text-[10px] sm:text-xs font-bold bg-emerald-800/80 text-emerald-100 px-2 py-0.5 rounded-full">📍 Balıkesir</span><span id="hud-capacity" class="text-stone-300 shrink-0 hidden sm:inline">Kapasite: 0/2 Araç • 0/0 Emlak • 0/0 Şantiye</span></div>
           </div>
-          <div class="bg-white/10 rounded-lg sm:rounded-xl px-2 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left">
-            <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">Varlık</span>
-            <span id="hud-networth" class="font-bold truncate block">1.6M</span>
-          </div>
-          <button id="btn-overtime" title="Ek Mesai (+2 Enerji)" class="bg-white/10 hover:bg-white/20 rounded-lg sm:rounded-xl px-2 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left cursor-pointer">
-            <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">Enerji</span>
-            <span id="hud-energy" class="font-bold text-amber-300 block">⚡ 4/4</span>
-          </button>
-          <div class="bg-white/10 rounded-lg sm:rounded-xl px-2 sm:px-2.5 py-1 sm:py-1.5 text-center md:text-left">
-            <span class="text-stone-300 text-[8px] sm:text-[9px] block uppercase tracking-wide">İtibar</span>
-            <span id="hud-rep" class="font-bold block">50/100</span>
-          </div>
-          <button id="btn-sound" title="Ses Aç/Kapa" class="hidden md:inline-flex px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer">🔊</button>
-          <button id="btn-next-day" class="hidden md:inline-flex px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold text-xs cursor-pointer shadow-sm whitespace-nowrap">
-            Yeni Gün →
-          </button>
         </div>
-      </div>
-      <!-- PİYASA GÜNDEMİ ŞERİDİ -->
-      <div class="bg-[#1a2823] border-t border-white/10">
-        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-1 flex items-center justify-between gap-2 text-[10px] sm:text-xs">
-          <div class="truncate">
-            <span class="font-semibold text-amber-300">Gündem:</span>
-            <span id="hud-news" class="text-stone-200 ml-1">Sakin Piyasa</span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0"><span id="hud-city-badge" class="text-[10px] sm:text-xs font-bold bg-emerald-800/80 text-emerald-100 px-2 py-0.5 rounded-full">📍 Balıkesir</span><span id="hud-capacity" class="text-stone-300 shrink-0 hidden sm:inline">Kapasite: 0/2 Araç • 0/0 Emlak • 0/0 Şantiye</span></div>
-        </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- SEKME MENÜSÜ (PC & Mobil Aynı Menü — Yatay Kaydırılabilir) -->
-    <nav class="bg-white border-b border-stone-200 shadow-sm sticky top-0 md:static z-20">
-      <div id="main-nav-scroll" class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar snap-x">
+      <!-- SEKME MENÜSÜ (PC & Mobil Aynı Menü — Yatay Kaydırılabilir) -->
+      <nav class="bg-white border-b border-stone-200 nav-fade-wrap">
+        <div id="main-nav-scroll" class="max-w-7xl mx-auto px-2.5 sm:px-4 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar snap-x">
         <button data-tab="genel" class="nav-tab tab-active px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Genel Bakış</button>
         <button data-tab="galeri" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Oto Galeri</button>
+        <button data-tab="ihale" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">İhale Salonu</button>
         <button data-tab="emlak" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Emlak &amp; Kiralık</button>
         <button data-tab="envanter" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Garaj &amp; Portföy</button>
         <button data-tab="sanayi" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Yücel Oto Bakım</button>
@@ -207,11 +225,12 @@
         <button data-tab="muteahhit" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Müteahhitlik</button>
         <button data-tab="rakipler" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Rakipler</button>
         <button data-tab="profil" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer">Profil</button>
-      </div>
-    </nav>
+        </div>
+      </nav>
+    </div>
 
     <!-- İÇERİK -->
-    <main class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 pb-8 flex-1">
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-3.5 sm:py-5 pb-10 safe-bottom flex-1">
       <div id="tab-content"></div>
     </main>
   </div>
@@ -276,8 +295,8 @@
   </div>
 
   <!-- TAKAS SEÇİM MODALI -->
-  <div id="modal-trade" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 space-y-4 border border-stone-200 pop-in">
+  <div id="modal-trade" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-4 sm:p-5 space-y-4 border border-stone-200 max-h-[90dvh] overflow-y-auto pop-in">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-extrabold text-[#23352f]">Takasa Vereceğiniz Araç</h3>
         <button id="trade-close" class="text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 cursor-pointer">İptal</button>
@@ -287,9 +306,54 @@
     </div>
   </div>
 
+  <!-- CANLI İHALE SALONU MODALI -->
+  <div id="modal-auction" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-stone-200 pop-in max-h-[92dvh] flex flex-col">
+      <div class="bg-[#23352f] text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full">CANLI İHALE</span>
+            <h3 id="auc-title" class="text-sm sm:text-base font-extrabold truncate">Araç İhalesi</h3>
+          </div>
+          <p id="auc-sub" class="text-[11px] text-stone-300 truncate mt-0.5"></p>
+        </div>
+        <button id="auc-quit" class="text-xs px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer shrink-0">Çekil</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3">
+          <div>
+            <div class="text-[10px] uppercase font-bold text-stone-500">Güncel En Yüksek Teklif</div>
+            <div id="auc-current-bid" class="text-xl sm:text-2xl font-extrabold text-[#23352f]">0 TL</div>
+            <div id="auc-leader" class="text-xs font-semibold text-emerald-700 mt-0.5">Henüz teklif yok</div>
+          </div>
+          <div class="text-right">
+            <div id="auc-hammer" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">Çekiç: Açık</div>
+            <button id="auc-dmg-btn" class="mt-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 cursor-pointer">🔍 Ekspertiz Şeması</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-stone-500 mb-1">Salondaki Rakip Katılımcılar</div>
+          <div id="auc-rivals" class="flex flex-wrap gap-1.5 text-[10px] font-bold"></div>
+        </div>
+        <div id="auc-log" class="bg-stone-50 border border-stone-200 rounded-xl p-3 h-36 overflow-y-auto space-y-1 text-xs"></div>
+        <div id="auc-controls" class="space-y-2">
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <button data-aucstep="15000" class="auc-quick py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 font-bold cursor-pointer">+15.000 TL</button>
+            <button data-aucstep="35000" class="auc-quick py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 font-bold cursor-pointer">+35.000 TL</button>
+            <button data-aucstep="75000" class="auc-quick py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 font-bold cursor-pointer">+75.000 TL</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="auc-bid-input" type="number" step="5000" class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-bold" />
+            <button id="auc-bid-btn" class="px-5 py-2.5 rounded-xl bg-[#23352f] hover:bg-[#192823] text-white text-sm font-bold cursor-pointer whitespace-nowrap">Teklif Ver</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- İNTERAKTİF HASAR ŞEMASI MODALI -->
   <div id="modal-damage" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4">
-    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-stone-200 pop-in max-h-[92dvh] flex flex-col">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-stone-200 pop-in max-h-[92dvh] flex flex-col">
       <div class="bg-[#23352f] text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
           <h3 id="dmg-title" class="text-sm sm:text-base font-extrabold truncate">Araç Hasar &amp; Ekspertiz Şeması</h3>
@@ -307,7 +371,7 @@
           <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900">● Onarıldı</span>
         </div>
         <div class="flex justify-center bg-stone-50 border border-stone-200 rounded-2xl p-3">
-          <svg id="dmg-svg" viewBox="0 0 260 400" class="w-full max-w-[230px] h-auto select-none"></svg>
+          <svg id="dmg-svg" viewBox="0 0 560 360" class="w-full max-w-[540px] h-auto select-none"></svg>
         </div>
         <div id="dmg-part-detail" class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700">
           Bir bölgeye tıklayarak veya dokunarak detayları inceleyebilirsiniz.
@@ -317,9 +381,111 @@
     </div>
   </div>
 
+  <!-- İLANA KOYMA / FİYAT KADRANI MODALI -->
+  <div id="modal-listing" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-stone-200 pop-in max-h-[92dvh] flex flex-col">
+      <div class="bg-[#23352f] text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="lst-title" class="text-sm sm:text-base font-extrabold truncate">Aracı İlana Koy</h3>
+          <p id="lst-sub" class="text-[11px] text-stone-300 truncate"></p>
+        </div>
+        <button id="lst-close" class="text-xs px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer shrink-0">İptal</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+        <!-- YARIM ÇEMBER PİYASA DEĞERLENDİRME KADRANI -->
+        <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3 text-center">
+          <svg id="lst-gauge" viewBox="0 0 240 132" class="w-full max-w-[230px] mx-auto h-auto">
+            <!-- Sol: Çok Uygun -> Sağ: Pahalı yay dilimleri -->
+            <path d="M 24 114 A 96 96 0 0 1 56 42" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="butt" />
+            <path d="M 56 42 A 96 96 0 0 1 100 20" fill="none" stroke="#84cc16" stroke-width="18" stroke-linecap="butt" />
+            <path d="M 100 20 A 96 96 0 0 1 140 20" fill="none" stroke="#facc15" stroke-width="18" stroke-linecap="butt" />
+            <path d="M 140 20 A 96 96 0 0 1 184 42" fill="none" stroke="#f97316" stroke-width="18" stroke-linecap="butt" />
+            <path d="M 184 42 A 96 96 0 0 1 216 114" fill="none" stroke="#ef4444" stroke-width="18" stroke-linecap="butt" />
+            <!-- Dönen Ok -->
+            <g id="lst-needle-group" transform="rotate(0 120 114)" style="transition: transform 0.25s ease-out;">
+              <line x1="120" y1="114" x2="120" y2="30" stroke="#1e2925" stroke-width="4" stroke-linecap="round" />
+              <polygon points="120,22 114,36 126,36" fill="#1e2925" />
+            </g>
+            <circle cx="120" cy="114" r="9" fill="#23352f" />
+            <circle cx="120" cy="114" r="4" fill="#fbbf24" />
+            <text x="24" y="128" font-size="9" font-weight="700" fill="#047857">Ucuz</text>
+            <text x="120" y="128" text-anchor="middle" font-size="9" font-weight="700" fill="#a16207">Piyasa</text>
+            <text x="216" y="128" text-anchor="end" font-size="9" font-weight="700" fill="#b91c1c">Pahalı</text>
+          </svg>
+          <div id="lst-gauge-label" class="text-sm font-extrabold text-[#23352f] mt-1">Piyasa Değerinde</div>
+          <div id="lst-chance-info" class="text-[11px] font-semibold text-stone-600 mt-0.5">Teklif Gelme Kolaylığı: Orta</div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="lst-price" class="font-bold text-stone-600 uppercase">İlan Fiyatı (TL)</label>
+            <span id="lst-market-ref" class="text-stone-500"></span>
+          </div>
+          <input id="lst-price" type="number" step="5000" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-base font-extrabold text-[#23352f]" />
+          <input id="lst-slider" type="range" min="80" max="125" value="100" step="1" class="w-full accent-[#23352f] cursor-pointer" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs">
+          <div>
+            <div class="font-bold text-[#23352f]">Ekspertiz Raporu</div>
+            <div id="lst-exp-status" class="text-[11px] text-stone-500">Rapor eklemek teklif şansını +%20 artırır.</div>
+          </div>
+          <button id="lst-exp-btn" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold cursor-pointer">Eksper Ekle (6.500 TL)</button>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="lst-desc" class="block text-xs font-bold uppercase text-stone-600">İlan Açıklaması</label>
+          <textarea id="lst-desc" rows="2" placeholder="Örn: Temiz aile aracı, bakımları zamanında yapıldı, ekspertiz raporludur..." class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs sm:text-sm"></textarea>
+          <div class="flex flex-wrap gap-1.5 text-[10px]">
+            <button type="button" data-lsttag="Sahibinden temiz, bakımları tam." class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 font-semibold cursor-pointer">+ Temiz</button>
+            <button type="button" data-lsttag="Acil satılık, araç başında cüzi pazarlık olur." class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 font-semibold cursor-pointer">+ Acil</button>
+            <button type="button" data-lsttag="Motor ve yürüyen aksam garantilidir." class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 font-semibold cursor-pointer">+ Garantili</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+            <input type="radio" name="lst-pay" value="cash" checked class="accent-[#23352f]" />
+            <span class="font-bold">Peşin Satış</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer">
+            <input type="radio" name="lst-pay" value="note" class="accent-amber-600" />
+            <span class="font-bold">Senetli (+%10, Lv.4+)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer font-semibold text-amber-950">
+            <input id="lst-boost" type="checkbox" class="accent-amber-600" />
+            <span>Vitrin İlanı Yap (12.000 TL → +%25 Teklif Hızı)</span>
+          </label>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button id="lst-publish-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm cursor-pointer">📢 İlanı Yayınla</button>
+          <button id="lst-remove-btn" class="hidden px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs cursor-pointer">Yayından Kaldır</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GELEN TEKLİFLER MODALI -->
+  <div id="modal-offers" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-stone-200 pop-in max-h-[90dvh] flex flex-col">
+      <div class="bg-[#23352f] text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="off-title" class="text-sm sm:text-base font-extrabold truncate">Gelen Teklifler</h3>
+          <p id="off-sub" class="text-[11px] text-stone-300 truncate"></p>
+        </div>
+        <button id="off-close" class="text-xs px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer shrink-0">Kapat</button>
+      </div>
+      <div id="off-list" class="p-4 space-y-2.5 overflow-y-auto"></div>
+    </div>
+  </div>
+
   <!-- GÜN SONU / GENEL BİLGİ MODALI -->
-  <div id="modal-day" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 space-y-4 border border-stone-200 pop-in">
+  <div id="modal-day" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4 border border-stone-200 max-h-[90dvh] overflow-y-auto pop-in">
       <div class="flex items-center justify-between">
         <h3 id="day-modal-title" class="text-lg font-extrabold text-[#23352f]">Yeni Gün</h3>
         <button id="day-modal-close" class="text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 cursor-pointer">Kapat</button>
@@ -330,8 +496,8 @@
   </div>
 
   <!-- OYUN SONU / ZAFER MODALI -->
-  <div id="modal-end" class="hidden fixed inset-0 z-[55] bg-black/70 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 text-center space-y-4 pop-in">
+  <div id="modal-end" class="hidden fixed inset-0 z-[55] bg-black/70 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 sm:p-6 text-center space-y-4 max-h-[90dvh] overflow-y-auto pop-in">
       <div id="end-icon" class="text-5xl">🏆</div>
       <h3 id="end-title" class="text-2xl font-extrabold text-[#23352f]">Tebrikler!</h3>
       <p id="end-desc" class="text-sm text-stone-600"></p>
@@ -383,15 +549,22 @@
     ];
 
     const UPGRADE_DEFS = [
-      { id: 'vitrin', name: 'Vitrin & Tabela Yenileme', reqLv: 1, cost: 180000, desc: 'İtibar +3 • Pazarlıklarda daha güvenilir görünüm.' },
+      { id: 'lounge', name: 'Müşteri Bekleme & Çay Salonu', reqLv: 1, cost: 120000, desc: 'İtibar +2 • İlan teklif şansı +%8 • Ek mesai 10.000 TL.' },
+      { id: 'vitrin', name: 'Vitrin & Tabela Yenileme', reqLv: 1, cost: 180000, desc: 'İtibar +3 • İlan teklif şansı +%7 • Güvenilir görünüm.' },
       { id: 'showroom', name: 'Geniş Açık Showroom / Otopark', reqLv: 2, cost: 450000, desc: 'Garaj kapasitesi +2 araç.' },
-      { id: 'studio', name: 'Dijital İlan & Çekim Stüdyosu', reqLv: 2, cost: 320000, desc: 'Pazara +2 ekstra ilan • Araç/emlak satışta +%3 değer.' },
+      { id: 'studio', name: 'Dijital İlan & Çekim Stüdyosu', reqLv: 2, cost: 320000, desc: 'Pazara +2 ekstra ilan • İlan teklif şansı +%6.' },
+      { id: 'crm', name: 'CRM & İlan Otomasyon Yazılımı', reqLv: 3, cost: 420000, desc: 'Günlük +1 Enerji • İlan teklif şansı +%6.' },
       { id: 'corp', name: 'Kurumsal Proje Ofisi', reqLv: 4, cost: 950000, desc: 'Emlak portföy +2 • Kredi limiti +%20.' },
+      { id: 'tower', name: 'VIP Plaza & Katlı Showroom', reqLv: 5, cost: 1450000, desc: 'Garaj +3 araç • Emlak portföy +2 • İtibar +5.' },
+      { id: 'holding', name: 'İnşaat & Yatırım Holding Merkezi', reqLv: 7, cost: 2800000, desc: 'Şantiye limiti +1 • Proje satış fiyatı +%5 • İtibar +6.' },
     ];
     const STAFF_DEFS = [
       { id: 'detailer', name: 'Oto Yıkama & Pasta-Cila Ustası', reqLv: 1, wage: 1500, bonus: 'Garaj +1 kapasite • Pasta-cila %50 indirimli' },
       { id: 'broker', name: 'Emlak Danışmanı', reqLv: 2, wage: 2500, bonus: 'Günlük +1 Enerji • Emlak komisyonu +%15' },
-      { id: 'engineer', name: 'Şantiye Şefi (İnşaat Müh.)', reqLv: 6, wage: 6500, bonus: 'İnşaat etap maliyetlerinde %8 tasarruf' },
+      { id: 'sales_mgr', name: 'Kıdemli Satış & İlan Müdürü', reqLv: 3, wage: 3800, bonus: 'İlan teklif şansı +%12 • Daha yüksek teklif' },
+      { id: 'engineer', name: 'Şantiye Şefi (İnşaat Müh.)', reqLv: 6, wage: 6500, bonus: 'İnşaat etap maliyetinde %8 tasarruf (terfiyle +%2)' },
+      { id: 'civil_eng', name: 'Statik & Saha İnşaat Mühendisi', reqLv: 6, wage: 6800, bonus: 'Ekstra %7 inşaat maliyet tasarrufu (terfiyle +%2)' },
+      { id: 'architect', name: 'Baş Mimar', reqLv: 6, wage: 7500, bonus: 'Proje satış fiyatı +%10 (villada ekstra +%5) • XP +%15' },
     ];
 
     const MISSION_DEFS = [
@@ -535,25 +708,129 @@
       return Math.max(1, Math.min(6, Math.ceil(score)));
     }
 
-    function getCarPartShape(id, fill) {
+    function getCarBodyType(c) {
+      const n = (c && c.name ? c.name : '').toLowerCase();
+      if (n.includes('doblo') || n.includes('transit') || n.includes('kangoo')) return 'van';
+      if (n.includes('3008') || n.includes('suv') || n.includes('t10x') || n.includes('macan') || n.includes('velar') || n.includes('range rover')) return 'suv';
+      if (n.includes('clio') || n.includes('corsa')) return 'hatchback';
+      return 'sedan';
+    }
+
+    function getCarBodyLabel(bt) {
+      return bt === 'suv' ? 'SUV' : bt === 'van' ? 'Ticari / Van' : bt === 'hatchback' ? 'Hatchback' : 'Sedan';
+    }
+
+    function getCarBaseDecor(bt) {
+      const label = getCarBodyLabel(bt).toUpperCase();
+      // Ortada araç üstten (Arka -> Ön), üstte Sol Yan (ters açılım), altta Sağ Yan (düz açılım)
+      const topWheelY = 70;
+      const botWheelY = 290;
+      const frontWheelX = bt === 'van' ? 378 : 374;
+      const rearWheelX = bt === 'van' ? 176 : 186;
+      const roofH = bt === 'van' ? 38 : bt === 'suv' ? 42 : bt === 'hatchback' ? 38 : 36;
+      const glassColor = '#e2e8f0';
+      const darkLine = '#334155';
+
+      // Camlar (orta üstten görünüm)
+      const midGlass = bt === 'van'
+        ? `<path d="M352 134 L388 134 L388 226 L352 226 Q344 180 352 134 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>
+           <rect x="112" y="138" width="12" height="38" rx="2" fill="${glassColor}" stroke="${darkLine}" stroke-width="1"/>
+           <rect x="112" y="184" width="12" height="38" rx="2" fill="${glassColor}" stroke="${darkLine}" stroke-width="1"/>`
+        : bt === 'suv'
+          ? `<path d="M342 136 Q358 180 342 224 L378 218 Q390 180 378 142 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>
+             <path d="M148 142 Q140 180 148 218 L174 222 Q166 180 174 138 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>`
+          : bt === 'hatchback'
+            ? `<path d="M342 138 Q356 180 342 222 L374 216 Q386 180 374 144 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>
+               <path d="M164 142 Q156 180 164 218 L188 220 Q180 180 188 140 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>`
+            : `<path d="M344 136 Q360 180 344 224 L378 218 Q388 180 378 142 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>
+               <path d="M174 142 Q164 180 174 218 L206 222 Q196 180 206 138 Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.3"/>`;
+
+      // Tekerlekler (Üst sol profil ve alt sağ profil)
+      const wheels = `
+        <circle cx="${rearWheelX}" cy="${topWheelY - 12}" r="24" fill="#ffffff" stroke="#1e2925" stroke-width="2.2"/>
+        <circle cx="${rearWheelX}" cy="${topWheelY - 12}" r="14" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+        <circle cx="${frontWheelX}" cy="${topWheelY - 12}" r="24" fill="#ffffff" stroke="#1e2925" stroke-width="2.2"/>
+        <circle cx="${frontWheelX}" cy="${topWheelY - 12}" r="14" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+
+        <circle cx="${rearWheelX}" cy="${botWheelY + 12}" r="24" fill="#ffffff" stroke="#1e2925" stroke-width="2.2"/>
+        <circle cx="${rearWheelX}" cy="${botWheelY + 12}" r="14" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+        <circle cx="${frontWheelX}" cy="${botWheelY + 12}" r="24" fill="#ffffff" stroke="#1e2925" stroke-width="2.2"/>
+        <circle cx="${frontWheelX}" cy="${botWheelY + 12}" r="14" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+      `;
+
+      // Yan cam pencereleri (görsel rehber)
+      const sideWindows = bt === 'van'
+        ? `<rect x="292" y="96" width="54" height="22" rx="4" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.1"/>
+           <rect x="292" y="242" width="54" height="22" rx="4" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.1"/>`
+        : `<path d="M214 ${124} L274 ${124} L274 ${96} L222 ${96} Q214 ${108} 214 ${124} Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.1"/>
+           <path d="M280 ${124} L344 ${124} Q332 ${104} 312 ${96} L280 ${96} Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.1"/>
+           <path d="M214 ${236} L274 ${236} L274 ${264} L222 ${264} Q214 ${252} 214 ${236} Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.1"/>
+           <path d="M280 ${236} L344 ${236} Q332 ${256} 312 ${264} L280 ${264} Z" fill="${glassColor}" stroke="${darkLine}" stroke-width="1.1"/>`;
+
+      const labels = `
+        <text x="280" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">SOL YAN PROFİL • ${label}</text>
+        <text x="280" y="352" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">SAĞ YAN PROFİL</text>
+        <text x="58" y="256" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">ARKA</text>
+        <text x="502" y="256" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">ÖN</text>
+      `;
+
+      const lights = `
+        <rect x="486" y="138" width="12" height="18" rx="3" fill="#fef08a" stroke="#ca8a04" stroke-width="0.9"/>
+        <rect x="486" y="204" width="12" height="18" rx="3" fill="#fef08a" stroke="#ca8a04" stroke-width="0.9"/>
+        <rect x="64" y="138" width="10" height="18" rx="2" fill="#ef4444" stroke="#991b1b" stroke-width="0.8"/>
+        <rect x="64" y="204" width="10" height="18" rx="2" fill="#ef4444" stroke="#991b1b" stroke-width="0.8"/>
+      `;
+
+      return labels + midGlass + wheels + lights + sideWindows;
+    }
+
+    function getCarPartShape(id, fill, bt = 'sedan') {
       const stroke = '#1e2925';
-      const cls = 'dmg-part cursor-pointer transition-opacity hover:opacity-80';
+      const cls = 'dmg-part cursor-pointer transition-opacity hover:opacity-75';
       const sw = '1.8';
+
+      // Referans açılım şeması (Yatay eksen: Arka Tampon -> Bagaj -> Tavan -> Kaput -> Ön Tampon)
+      // Üstte: Sol Çamurluklar & Sol Kapılar | Altta: Sağ Çamurluklar & Sağ Kapılar
+      const isVan = bt === 'van';
+      const isSuv = bt === 'suv';
+      const isHb = bt === 'hatchback';
+
       const shapes = {
-        on_tampon: `<rect data-part="${id}" x="62" y="18" width="136" height="26" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        kaput: `<rect data-part="${id}" x="66" y="48" width="128" height="68" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        motor: `<rect data-part="${id}" x="102" y="62" width="56" height="40" rx="8" fill="${fill}" stroke="#ffffff" stroke-width="2" class="${cls}" /><text x="130" y="86" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff" pointer-events="none">MOTOR</text>`,
-        sol_on_camurluk: `<rect data-part="${id}" x="34" y="48" width="28" height="72" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        sag_on_camurluk: `<rect data-part="${id}" x="198" y="48" width="28" height="72" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        sol_on_kapi: `<rect data-part="${id}" x="34" y="124" width="28" height="76" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        sag_on_kapi: `<rect data-part="${id}" x="198" y="124" width="28" height="76" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        tavan: `<rect data-part="${id}" x="68" y="148" width="124" height="106" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="130" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" pointer-events="none">TAVAN</text>`,
-        sol_arka_kapi: `<rect data-part="${id}" x="34" y="204" width="28" height="74" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        sag_arka_kapi: `<rect data-part="${id}" x="198" y="204" width="28" height="74" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        sol_arka_camurluk: `<rect data-part="${id}" x="34" y="282" width="28" height="70" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        sag_arka_camurluk: `<rect data-part="${id}" x="198" y="282" width="28" height="70" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
-        bagaj: `<rect data-part="${id}" x="66" y="284" width="128" height="66" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="130" y="321" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" pointer-events="none">BAGAJ</text>`,
-        arka_tampon: `<rect data-part="${id}" x="62" y="354" width="136" height="26" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
+        // ARKA TAMPON (Sol dış dikey açılım)
+        arka_tampon: `<path data-part="${id}" d="M46 124 Q36 180 46 236 L88 232 L88 128 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="67" y="183" text-anchor="middle" font-size="8" font-weight="800" fill="#1e2925" opacity="0.85" transform="rotate(-90 67 183)" pointer-events="none">ARKA</text>`,
+
+        // BAGAJ KAPAĞI
+        bagaj: isVan
+          ? `<rect data-part="${id}" x="96" y="128" width="38" height="104" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><line x1="96" y1="180" x2="134" y2="180" stroke="${stroke}" stroke-width="1.3"/><text x="115" y="183" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" transform="rotate(-90 115 183)" pointer-events="none">ÇİFT KAPI</text>`
+          : `<path data-part="${id}" d="M${isHb ? 128 : 100} 132 L${isHb ? 172 : 178} 128 L${isHb ? 172 : 178} 232 L${isHb ? 128 : 100} 228 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="${isHb ? 150 : 140}" y="183" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff" transform="rotate(-90 ${isHb ? 150 : 140} 183)" pointer-events="none">BAGAJ</text>`,
+
+        // TAVAN
+        tavan: isVan
+          ? `<rect data-part="${id}" x="136" y="128" width="218" height="104" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="245" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" pointer-events="none">KARGO TAVAN</text>`
+          : isSuv
+            ? `<rect data-part="${id}" x="166" y="130" width="184" height="100" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><line x1="176" y1="140" x2="340" y2="140" stroke="rgba(255,255,255,0.65)" stroke-width="2.5"/><line x1="176" y1="220" x2="340" y2="220" stroke="rgba(255,255,255,0.65)" stroke-width="2.5"/><text x="258" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" pointer-events="none">SUV TAVAN</text>`
+            : `<rect data-part="${id}" x="196" y="132" width="${isHb ? 150 : 154}" height="96" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="272" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff" pointer-events="none">TAVAN</text>`,
+
+        // MOTOR KAPUTU
+        kaput: `<path data-part="${id}" d="M376 128 L452 134 Q464 180 452 226 L376 232 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" />`,
+
+        // MOTOR & ŞANZIMAN (Kaput üstü mekanik odak kutusu)
+        motor: `<rect data-part="${id}" x="394" y="156" width="46" height="48" rx="8" fill="${fill}" stroke="#ffffff" stroke-width="2.2" class="${cls}" /><text x="417" y="183" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff" pointer-events="none">MOTOR</text>`,
+
+        // ÖN TAMPON (Sağ dış dikey açılım)
+        on_tampon: `<path data-part="${id}" d="M472 128 L514 124 Q524 180 514 236 L472 232 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="493" y="183" text-anchor="middle" font-size="8" font-weight="800" fill="#1e2925" opacity="0.85" transform="rotate(90 493 183)" pointer-events="none">ÖN</text>`,
+
+        // SOL YAN PROFİL (Üst Açılım)
+        sol_arka_camurluk: `<path data-part="${id}" d="M116 56 L206 56 L206 124 L116 124 Q102 96 116 56 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="150" y="102" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SOL A.ÇAM</text>`,
+        sol_arka_kapi: `<rect data-part="${id}" x="208" y="64" width="68" height="60" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="242" y="88" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SOL A.KAPI</text>`,
+        sol_on_kapi: `<rect data-part="${id}" x="278" y="64" width="70" height="60" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="313" y="88" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SOL Ö.KAPI</text>`,
+        sol_on_camurluk: `<path data-part="${id}" d="M350 64 L436 68 Q456 96 444 124 L350 124 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="398" y="102" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SOL Ö.ÇAM</text>`,
+
+        // SAĞ YAN PROFİL (Alt Açılım)
+        sag_arka_camurluk: `<path data-part="${id}" d="M116 236 L206 236 L206 304 L116 304 Q102 264 116 236 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="150" y="264" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SAĞ A.ÇAM</text>`,
+        sag_arka_kapi: `<rect data-part="${id}" x="208" y="236" width="68" height="60" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="242" y="280" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SAĞ A.KAPI</text>`,
+        sag_on_kapi: `<rect data-part="${id}" x="278" y="236" width="70" height="60" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="313" y="280" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SAĞ Ö.KAPI</text>`,
+        sag_on_camurluk: `<path data-part="${id}" d="M350 236 L444 236 Q456 264 436 292 L350 296 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}" /><text x="398" y="264" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" pointer-events="none">SAĞ Ö.ÇAM</text>`,
       };
       return shapes[id] || '';
     }
@@ -566,7 +843,7 @@
       else {
         c = state.garage.find(x => x.id === carId);
         if (c) inGarage = true;
-        else c = state.carMarket.find(x => x.id === carId);
+        else c = state.carMarket.find(x => x.id === carId) || (state.auctionMarket || []).find(x => x.id === carId);
       }
       if (!c) return;
       ensureCarParts(c);
@@ -578,22 +855,17 @@
           ? `${c.damageType} • Tahmini tamir süresi: ${days} gün`
           : c.repaired ? "Tüm hasarlar Yücel Oto Boya & Oto Bakım'da onarıldı." : 'Ağır hasar yok; boya/değişen bölgeleri inceleyebilirsiniz.';
 
-      // Build SVG (windshields + mirrors + clickable parts)
-      const baseDecor = `
-        <rect x="68" y="119" width="124" height="25" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
-        <rect x="68" y="258" width="124" height="22" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
-        <rect x="16" y="132" width="16" height="10" rx="4" fill="#334155" />
-        <rect x="228" y="132" width="16" height="10" rx="4" fill="#334155" />
-        <text x="130" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">ÖN</text>
-        <text x="130" y="395" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">ARKA</text>
-      `;
+      // Build body-type-specific SVG (Sedan, SUV, Hatchback, Ticari Van)
+      const bt = getCarBodyType(c);
+      document.getElementById('dmg-title').textContent = `${c.name} [${getCarBodyLabel(bt)}]`;
+      const baseDecor = getCarBaseDecor(bt);
       const partsSvg = CAR_PARTS.map(p => {
         const st = c.parts[p.id] || 'orig';
         const info = PART_STATUS[st] || PART_STATUS.orig;
-        return getCarPartShape(p.id, info.color);
+        return getCarPartShape(p.id, info.color, bt);
       }).join('');
       const svg = document.getElementById('dmg-svg');
-      svg.innerHTML = baseDecor + partsSvg;
+      svg.innerHTML = partsSvg + baseDecor;
 
       const detailBox = document.getElementById('dmg-part-detail');
       const damagedList = CAR_PARTS.filter(p => c.parts[p.id] && c.parts[p.id] !== 'orig');
@@ -687,9 +959,12 @@
     ];
 
     const PROJECT_TEMPLATES = [
-      { name: 'Butik Apartman (8 Daire)', totalFlats: 8, cost: 9200000, salePerFlat: 2150000, stages: 4, xp: 180 },
-      { name: 'Köşe Parsel Apartman (12 Daire)', totalFlats: 12, cost: 14500000, salePerFlat: 2450000, stages: 5, xp: 260 },
-      { name: 'Bahçeli Site Projesi (16 Daire)', totalFlats: 16, cost: 21000000, salePerFlat: 2750000, stages: 6, xp: 340 },
+      { name: 'Müstakil Bahçeli Ev (2 Adet)', projType: 'villa', unitLabel: 'Villa', totalFlats: 2, cost: 4800000, salePerFlat: 3850000, stages: 3, xp: 140 },
+      { name: 'Taş Villa İkiz Proje (3 Adet)', projType: 'villa', unitLabel: 'Villa', totalFlats: 3, cost: 8600000, salePerFlat: 4450000, stages: 4, xp: 210 },
+      { name: 'Lüks Havuzlu Villa Sitesi (4 Adet)', projType: 'villa', unitLabel: 'Villa', totalFlats: 4, cost: 13800000, salePerFlat: 5250000, stages: 5, xp: 290 },
+      { name: 'Butik Apartman (8 Daire)', projType: 'apartman', unitLabel: 'Daire', totalFlats: 8, cost: 9200000, salePerFlat: 2150000, stages: 4, xp: 180 },
+      { name: 'Köşe Parsel Apartman (12 Daire)', projType: 'apartman', unitLabel: 'Daire', totalFlats: 12, cost: 14500000, salePerFlat: 2450000, stages: 5, xp: 260 },
+      { name: 'Bahçeli Site Projesi (16 Daire)', projType: 'apartman', unitLabel: 'Daire', totalFlats: 16, cost: 21000000, salePerFlat: 2750000, stages: 6, xp: 340 },
     ];
 
     const AVATAR_URLS = {
@@ -713,6 +988,29 @@
       { id: 'durgunluk', label: 'Durgunluk', desc: 'Nakit kral! Fırsat araç/emlak sayısı artıyor.', mult: 0.99 },
       { id: 'enflasyon', label: 'Yüksek Enflasyon', desc: 'Varlık tutmak nakit tutmaktan daha avantajlı.', mult: 1.028 },
     ];
+    const RARE_SHOCKS = [
+      {
+        id: 'kur_patlamasi',
+        title: '⚠️ SÜRPRİZ KARAR: Döviz & Altın Şoku!',
+        desc: 'Beklenmedik ekonomi kararı sonrası dolar ve altın sert yükseldi. Piyasada denge bozuldu; araç ve emlak değerleri +%12 fırladı, kredi faizi arttı.',
+        fxMult: 1.16, goldMult: 1.19, carMult: 1.12, propMult: 1.10, rateDelta: 0.04, offerMult: 0.85, days: 4,
+        badgeCls: 'bg-red-600 text-white'
+      },
+      {
+        id: 'otv_duzenleme',
+        title: '📢 SÜRPRİZ KARAR: Vergi & ÖTV İndirimi + Kur Gerilemesi!',
+        desc: 'Açıklanan vergi matrah düzenlemesi ve dövizin geri çekilmesiyle araç ve konut fiyatları -%11 gevşedi. Nakdi olanlar için büyük fırsat!',
+        fxMult: 0.89, goldMult: 0.91, carMult: 0.89, propMult: 0.92, rateDelta: -0.01, offerMult: 1.12, days: 3,
+        badgeCls: 'bg-emerald-600 text-white'
+      },
+      {
+        id: 'faiz_sok',
+        title: '⚡ SÜRPRİZ KARAR: Sert Faiz Artışı & Likidite Daralması!',
+        desc: 'Merkez Bankası sürpriz kararla faizleri yukarı çekti. Döviz ve altın frenlenirken alıcı talebi ve teklif hızı sert düştü.',
+        fxMult: 0.94, goldMult: 0.95, carMult: 0.95, propMult: 0.94, rateDelta: 0.05, offerMult: 0.62, days: 4,
+        badgeCls: 'bg-amber-500 text-stone-950'
+      },
+    ];
     const COMMERCIAL_MODELS = [
       { brand: 'Fiat', model: 'Doblo Cargo', min: 520000, max: 1180000, fuel: ['Dizel'], gear: ['Manuel'] },
       { brand: 'Ford', model: 'Transit Van', min: 890000, max: 1850000, fuel: ['Dizel'], gear: ['Manuel', 'Otomatik'] },
@@ -720,9 +1018,14 @@
     ];
     function initRivals(baseCash) {
       return [
-        { id: 'r1', name: 'Demirci Oto Center', style: 'Agresif Al-Satçı', nw: Math.round(baseCash * 1.15), rep: 54, deals: 4 },
-        { id: 'r2', name: 'Ege Emlak & İnşaat', style: 'Sakin Yatırımcı', nw: Math.round(baseCash * 1.45), rep: 61, deals: 3 },
-        { id: 'r3', name: 'Kızılkaya Motors', style: 'Lüks Odaklı', nw: Math.round(baseCash * 1.95), rep: 68, deals: 2 },
+        { id: 'r1', name: 'Demirci Oto Center', city: 'Balıkesir', style: 'Agresif Al-Satçı', nw: Math.round(baseCash * 1.15), rep: 54, deals: 4 },
+        { id: 'r2', name: 'Ege Emlak & İnşaat', city: 'İzmir', style: 'Sakin Yatırımcı', nw: Math.round(baseCash * 1.45), rep: 61, deals: 3 },
+        { id: 'r3', name: 'Kızılkaya Motors', city: 'İstanbul', style: 'Lüks Odaklı', nw: Math.round(baseCash * 1.95), rep: 68, deals: 2 },
+        { id: 'r4', name: 'Anadolu Filo & Galeri', city: 'Ankara', style: 'Filo & Kurumsal', nw: Math.round(baseCash * 1.65), rep: 59, deals: 5 },
+        { id: 'r5', name: 'Bursa Otomotiv A.Ş.', city: 'Bursa', style: 'Hacimli Ticaret', nw: Math.round(baseCash * 1.35), rep: 56, deals: 6 },
+        { id: 'r6', name: 'Akdeniz Prestij Oto', city: 'Antalya', style: 'Turizm & SUV', nw: Math.round(baseCash * 1.55), rep: 63, deals: 3 },
+        { id: 'r7', name: 'Bozkır Ticaret & Yapı', city: 'Konya', style: 'Ticari & Arsa', nw: Math.round(baseCash * 1.25), rep: 51, deals: 4 },
+        { id: 'r8', name: 'Marmara İhale Grubu', city: 'İstanbul', style: 'Agresif İhaleci', nw: Math.round(baseCash * 2.15), rep: 72, deals: 7 },
       ];
     }
     const TENANTS = ['Ahmet Yılmaz', 'Ayşe Demir', 'Mehmet Kaya', 'Zeynep Çelik', 'Burak Arslan', 'Elif Aydın'];
@@ -779,11 +1082,27 @@
     function getCaps() {
       const lv = getLevelInfo(state.xp).current;
       return {
-        car: lv.capCar + (hasStaff('detailer') ? getStaffLv('detailer') : 0) + (hasUpgrade('showroom') ? 2 : 0),
-        prop: lv.capProp + (hasUpgrade('corp') ? 2 : 0),
-        proj: lv.capProj,
-        maxEnergy: lv.maxEnergy + (hasStaff('broker') ? 1 : 0),
+        car: lv.capCar + (hasStaff('detailer') ? getStaffLv('detailer') : 0) + (hasUpgrade('showroom') ? 2 : 0) + (hasUpgrade('tower') ? 3 : 0),
+        prop: lv.capProp + (hasUpgrade('corp') ? 2 : 0) + (hasUpgrade('tower') ? 2 : 0),
+        proj: lv.capProj + (hasUpgrade('holding') ? 1 : 0),
+        maxEnergy: lv.maxEnergy + (hasStaff('broker') ? 1 : 0) + (hasUpgrade('crm') ? 1 : 0),
       };
+    }
+    function getBuildDiscount() {
+      let disc = 0;
+      if (hasStaff('engineer')) disc += 0.08 + (getStaffLv('engineer') - 1) * 0.02;
+      if (hasStaff('civil_eng')) disc += 0.07 + (getStaffLv('civil_eng') - 1) * 0.02;
+      if (hasTraining('tr_pm')) disc += 0.05;
+      return Math.max(0.74, 1 - disc);
+    }
+    function getProjSaleMult(projType) {
+      let m = 1.0;
+      if (hasUpgrade('holding')) m += 0.05;
+      if (hasStaff('architect')) {
+        m += 0.10 + (getStaffLv('architect') - 1) * 0.03;
+        if (projType === 'villa') m += 0.05;
+      }
+      return m;
     }
     function getDailyWage() {
       return state.staff.reduce((sum, id) => {
@@ -848,7 +1167,8 @@
         if (!parsed.claimedMissions) parsed.claimedMissions = [];
         if (!parsed.stats) parsed.stats = { carsBought: 0, carsSold: 0, carsRepaired: 0, rentDeals: 0, projectsStarted: 0 };
         if (parsed.stats.carsRepaired === undefined) parsed.stats.carsRepaired = 0;
-        if (!parsed.player) parsed.player = { name: 'Patron', avatar: 'm1', perk: 'pazarlikci', theme: 'emerald' };
+        if (!parsed.player) parsed.player = { name: 'Patron', avatar: 'm1', perk: 'pazarlikci', theme: 'emerald', avatarCfg: { ...DEFAULT_AVATAR } };
+        if (!parsed.trainings) parsed.trainings = [];
         if (!parsed.cycle) parsed.cycle = CYCLES[0];
         if (!parsed.rivals) parsed.rivals = initRivals(parsed.cash || 1600000);
         if (!parsed.nwHistory) parsed.nwHistory = [{ day: parsed.day || 1, nw: parsed.cash || 1600000 }];
@@ -856,6 +1176,15 @@
         if (!parsed.homeCity || !CITIES[parsed.homeCity]) parsed.homeCity = 'Balıkesir';
         if (!parsed.activeCarCity || !CITIES[parsed.activeCarCity]) parsed.activeCarCity = parsed.homeCity;
         if (!parsed.stats.intercityTrips) parsed.stats.intercityTrips = 0;
+        if (!parsed.stats.auctionsWon) parsed.stats.auctionsWon = 0;
+        if (!parsed.auctionMarket) parsed.auctionMarket = [];
+        if (!parsed.offerDifficulty) parsed.offerDifficulty = 'normal';
+        if (!parsed.fxRate) parsed.fxRate = 41.20;
+        if (!parsed.goldPrice) parsed.goldPrice = 3850;
+        if (parsed.activeShock === undefined) parsed.activeShock = null;
+        if (parsed.shockCooldown === undefined) parsed.shockCooldown = 18;
+        const baseRivals = initRivals(parsed.cash || 1600000);
+        baseRivals.forEach(br => { if (!parsed.rivals.some(r => r.id === br.id)) parsed.rivals.push(br); });
         return parsed;
       } catch (e) { return null; }
     }
@@ -967,6 +1296,7 @@
         city, district, isRemote,
         logisticsCost: isRemote ? 150000 : 0,
         logisticsEnergy: isRemote ? 1 : 0,
+        projType: tpl.projType || 'apartman', unitLabel: tpl.unitLabel || 'Daire',
         totalFlats: tpl.totalFlats, totalCost, salePerFlat,
         stages: tpl.stages, xpReward: isRemote ? Math.round(tpl.xp * 1.15) : tpl.xp,
       };
@@ -977,6 +1307,12 @@
       const carCity = state.activeCarCity || state.homeCity || 'Balıkesir';
       state.carMarket = Array.from({ length: 8 + extra }, () => genCar(carCity));
       state.propMarket = Array.from({ length: 8 + extra }, genProperty);
+      state.auctionMarket = Array.from({ length: 3 }, () => {
+        const car = genCar(carCity);
+        const startMult = 0.68 + Math.random() * 0.08;
+        car.startBid = roundTo(car.market * startMult, 10000);
+        return car;
+      });
       state.projectMarket = [
         genContractorOpportunity(false),
         genContractorOpportunity(false),
@@ -993,9 +1329,9 @@
       const cash = tier === 'small' ? 950000 : tier === 'big' ? 3800000 : 1600000;
       const dailyExp = tier === 'small' ? 3000 : tier === 'big' ? 8000 : 4500;
       state = {
-        shopName: name, homeCity, activeCarCity: homeCity, day: 1, cash, rep: 50, xp: 0, energy: 4, overtimeUsedToday: false,
+        shopName: name, homeCity, activeCarCity: homeCity, offerDifficulty: 'normal', fxRate: 41.20, goldPrice: 3850, activeShock: null, shockCooldown: 18, day: 1, cash, rep: 50, xp: 0, energy: 4, overtimeUsedToday: false,
         dailyExp, totalProfit: 0, dealsWon: 0, dealsLost: 0, nextId: 1, victoryShown: false,
-        player: { name: 'Patron', avatar: 'm1', perk: 'pazarlikci', theme: 'emerald' },
+        player: { name: 'Patron', avatar: 'm1', perk: 'pazarlikci', theme: 'emerald', avatarCfg: { ...DEFAULT_AVATAR } }, trainings: [],
         cycle: CYCLES[0],
         rivals: initRivals(cash),
         event: EVENTS[0], staff: [], staffLevels: {}, upgrades: [], periodProfit: 0, taxPaidTotal: 0, claimedMissions: [],
@@ -1259,6 +1595,32 @@
         }
       }
 
+      // Günlük hafif döviz & altın hareketi
+      state.fxRate = Math.max(25, +(state.fxRate * (1 + (Math.random() - 0.48) * 0.012)).toFixed(2));
+      state.goldPrice = Math.max(2000, Math.round(state.goldPrice * (1 + (Math.random() - 0.48) * 0.015)));
+
+      // Çok nadir piyasa şoku / devlet kararı (~%0.8 olasılık, bekleme süresi dolunca)
+      if (state.shockCooldown > 0) state.shockCooldown -= 1;
+      if (state.activeShock) {
+        state.activeShock.daysLeft -= 1;
+        if (state.activeShock.daysLeft <= 0) {
+          logs.push(`Piyasa Normalleşti: "${state.activeShock.title}" etkisi sona erdi.`);
+          state.history.unshift(`Gün ${state.day}: Piyasa şoku sona erdi, dengeler normale döndü.`);
+          state.activeShock = null;
+          state.shockCooldown = 30;
+        }
+      } else if (state.shockCooldown <= 0 && Math.random() < 0.008) {
+        const sh = pick(RARE_SHOCKS);
+        state.activeShock = { ...sh, daysLeft: sh.days };
+        state.fxRate = +(state.fxRate * sh.fxMult).toFixed(2);
+        state.goldPrice = Math.round(state.goldPrice * sh.goldMult);
+        state.garage.forEach(c => { c.market = roundTo(c.market * sh.carMult, 5000); });
+        state.portfolio.forEach(p => { p.market = roundTo(p.market * sh.propMult, 25000); });
+        logs.push(`🚨 ${sh.title} — ${sh.desc} (Süre: ${sh.days} gün)`);
+        state.history.unshift(`Gün ${state.day}: ${sh.title} (USD: ${state.fxRate.toFixed(2)} TL, Altın: ${state.goldPrice.toLocaleString('tr-TR')} TL)`);
+        sfxWarn();
+      }
+
       if (Math.random() < 0.30) { state.cycle = pick(CYCLES); logs.push(`Ekonomi Döngüsü değişti: ${state.cycle.label} — ${state.cycle.desc}`); }
       state.rivals.forEach(r => {
         const delta = Math.round(r.nw * (0.015 + Math.random() * 0.045) * (state.cycle ? state.cycle.mult : 1));
@@ -1285,6 +1647,16 @@
           }
         }
         c.market = roundTo(c.market * state.cycle.mult, 5000);
+        if (c.listed && !c.inRepair) {
+          const info = calcOfferChance(c);
+          if (Math.random() < info.chance) {
+            const newOff = genBuyerOffer(c);
+            c.offers = c.offers || [];
+            c.offers.unshift(newOff);
+            if (c.offers.length > 5) c.offers.pop();
+            logs.push(`📩 Yeni İlan Teklifi: ${c.name} için ${newOff.buyer} → ${fmtTL(newOff.amount)} teklif etti!`);
+          }
+        }
       });
       state.portfolio.forEach(p => { p.market = roundTo(p.market * state.cycle.mult, 25000); });
       state.event = pick(EVENTS);
@@ -1350,8 +1722,7 @@
 
       const th = THEMES[(state.player && state.player.theme) || 'emerald'] || THEMES.emerald;
       document.getElementById('game-header').style.backgroundColor = th.header;
-      const avEl = document.getElementById('hud-avatar');
-      if (avEl) avEl.src = AVATAR_URLS[(state.player && state.player.avatar) || 'm1'] || AVATAR_URLS.m1;
+      const avWrap = document.getElementById('hud-avatar-wrap'); if (avWrap) avWrap.innerHTML = renderAvatarSvg(getAvatarCfg());
       document.getElementById('hud-shop').textContent = `${state.shopName} (${state.player ? state.player.name : 'Patron'})`;
       document.getElementById('hud-day').textContent = `Gün ${state.day}`;
       document.getElementById('hud-level').textContent = `Lv. ${current.lv} • ${current.title}`;
@@ -1362,7 +1733,9 @@
       document.getElementById('hud-networth').textContent = fmtTL(calcNetWorth());
       document.getElementById('hud-energy').textContent = `⚡ ${state.energy}/${caps.maxEnergy}`;
       document.getElementById('hud-rep').textContent = `${state.rep}/100`;
-      document.getElementById('hud-news').textContent = `${state.event.title} — ${state.event.desc}`;
+      document.getElementById('hud-news').textContent = state.activeShock ? `${state.activeShock.title} (Kalan ${state.activeShock.daysLeft}g)` : `${state.event.title} — ${state.event.desc}`;
+      const fxEl = document.getElementById('hud-fx-badge');
+      if (fxEl) fxEl.textContent = `💵 ${(state.fxRate || 41.2).toFixed(2)} ₺ • 🪙 ${(state.goldPrice || 3850).toLocaleString('tr-TR')} ₺`;
       const cityBadge = document.getElementById('hud-city-badge'); if (cityBadge) cityBadge.textContent = `📍 ${state.homeCity || 'Balıkesir'}`;
       document.getElementById('hud-capacity').textContent = `Kapasite: ${state.garage.length}/${caps.car} Araç • ${state.portfolio.length}/${caps.prop} Emlak • ${state.projects.length}/${caps.proj} Şantiye`;
 
@@ -1380,6 +1753,7 @@
       const root = document.getElementById('tab-content');
       if (activeTab === 'genel') root.innerHTML = viewOverview(current, next);
       else if (activeTab === 'galeri') root.innerHTML = viewGaleri(caps);
+      else if (activeTab === 'ihale') root.innerHTML = viewIhale(caps);
       else if (activeTab === 'emlak') root.innerHTML = viewEmlak(current, caps);
       else if (activeTab === 'envanter') root.innerHTML = viewEnvanter();
       else if (activeTab === 'sanayi') root.innerHTML = viewSanayi();
@@ -1453,6 +1827,554 @@
         </div>`;
     }
 
+    // =========================================================================
+    // PİXEL-ART ARAÇ & EMLAK ÇİZİMLERİ (Marka + Kasa + Mülk Tipi Özel)
+    // =========================================================================
+    const CAR_PAINTS = {
+      black:  { name: 'Obsidyen Siyah', body: '#18181b', shade: '#09090b', hi: '#52525b', stroke: '#09090b' },
+      white:  { name: 'İnci Beyazı',    body: '#e5e7eb', shade: '#9ca3af', hi: '#ffffff', stroke: '#6b7280' },
+      silver: { name: 'Gümüş Gri',      body: '#94a3b8', shade: '#475569', hi: '#e2e8f0', stroke: '#475569' },
+      gray:   { name: 'Füme / Antrasit',body: '#3f4650', shade: '#1f242b', hi: '#71717a', stroke: '#1f2937' },
+      navy:   { name: 'Gece Lacivert',  body: '#1e3a5f', shade: '#0f1f36', hi: '#3b6ca8', stroke: '#0f172a' },
+      red:    { name: 'Koyu Kırmızı',   body: '#881337', shade: '#4c0519', hi: '#be123c', stroke: '#450a0a' },
+      teal:   { name: 'Kula / Zümrüt',  body: '#134e4a', shade: '#042f2e', hi: '#2dd4bf', stroke: '#042f2e' },
+    };
+
+    function pickRealisticPaint(c) {
+      if (c.paintKey && CAR_PAINTS[c.paintKey]) return CAR_PAINTS[c.paintKey];
+      const n = (c.name || '').toLowerCase();
+      // Deterministic hash based on car id so color never flickers on re-render
+      const h = Math.abs(((c.id || 1) * 2654435761) % 100);
+      let key = 'white';
+      if (n.includes('porsche')) key = h < 35 ? 'black' : h < 62 ? 'gray' : h < 82 ? 'white' : 'red';
+      else if (n.includes('range rover')) key = h < 40 ? 'black' : h < 68 ? 'gray' : h < 88 ? 'white' : 'navy';
+      else if (n.includes('mercedes')) key = h < 38 ? 'black' : h < 68 ? 'silver' : h < 88 ? 'white' : 'navy';
+      else if (n.includes('bmw')) key = h < 34 ? 'black' : h < 58 ? 'navy' : h < 82 ? 'gray' : 'white';
+      else if (n.includes('audi')) key = h < 36 ? 'gray' : h < 64 ? 'black' : h < 86 ? 'silver' : 'white';
+      else if (n.includes('transit') || n.includes('doblo') || n.includes('kangoo')) key = h < 68 ? 'white' : h < 88 ? 'silver' : 'gray';
+      else if (n.includes('togg')) key = h < 32 ? 'white' : h < 56 ? 'gray' : h < 76 ? 'navy' : h < 90 ? 'black' : 'teal';
+      else {
+        // Genel Türkiye piyasası ağırlığı: Beyaz, Gri/Gümüş, Siyah, Lacivert, Kırmızı
+        if (h < 32) key = 'white';
+        else if (h < 54) key = 'silver';
+        else if (h < 72) key = 'gray';
+        else if (h < 84) key = 'black';
+        else if (h < 93) key = 'navy';
+        else key = 'red';
+      }
+      return CAR_PAINTS[key];
+    }
+
+    function getBrandVisual(name) {
+      const n = (name || '').toLowerCase();
+      if (n.includes('bmw')) return { badge: 'BMW', full: 'M SPORT', caliper: '#2563eb', accent: '#60a5fa', roofDark: false };
+      if (n.includes('mercedes')) return { badge: 'MERCEDES', full: 'AMG', caliper: '#cbd5e1', accent: '#e2e8f0', roofDark: false };
+      if (n.includes('audi')) return { badge: 'AUDI', full: 'QUATTRO', caliper: '#dc2626', accent: '#e5e7eb', roofDark: false };
+      if (n.includes('porsche')) return { badge: 'PORSCHE', full: 'MACAN', caliper: '#ef4444', accent: '#fbbf24', roofDark: true };
+      if (n.includes('range rover')) return { badge: 'R. ROVER', full: 'VELAR', caliper: '#d6d3d1', accent: '#f5f5f4', roofDark: true };
+      if (n.includes('togg')) return { badge: 'TOGG', full: 'T10X', caliper: '#94a3b8', accent: '#5eead4', roofDark: true };
+      if (n.includes('volkswagen')) return { badge: 'VW', full: '', caliper: '#94a3b8', accent: '#e2e8f0', roofDark: false };
+      if (n.includes('toyota')) return { badge: 'TOYOTA', full: '', caliper: '#94a3b8', accent: '#e2e8f0', roofDark: false };
+      if (n.includes('honda')) return { badge: 'HONDA', full: '', caliper: '#94a3b8', accent: '#e2e8f0', roofDark: false };
+      if (n.includes('peugeot')) return { badge: 'PEUGEOT', full: '', caliper: '#94a3b8', accent: '#e2e8f0', roofDark: true };
+      if (n.includes('renault') || n.includes('kangoo')) return { badge: 'RENAULT', full: '', caliper: '#94a3b8', accent: '#cbd5e1', roofDark: false };
+      if (n.includes('ford') || n.includes('transit')) return { badge: 'FORD', full: '', caliper: '#94a3b8', accent: '#93c5fd', roofDark: false };
+      if (n.includes('opel') || n.includes('corsa')) return { badge: 'OPEL', full: '', caliper: '#94a3b8', accent: '#e2e8f0', roofDark: false };
+      return { badge: 'FIAT', full: '', caliper: '#94a3b8', accent: '#e2e8f0', roofDark: false };
+    }
+
+    function drawAlloyWheel(cx, cy, r, isLux, caliper) {
+      const inner = r * 0.65;
+      const spoke = isLux ? '#f8fafc' : '#cbd5e1';
+      return `
+        <g>
+          <!-- Çamurluk içi koyu boşluk -->
+          <circle cx="${cx}" cy="${cy}" r="${r + 2.2}" fill="#05070c"/>
+          <!-- Lastik -->
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#0f1115" stroke="#27272a" stroke-width="0.9"/>
+          <!-- Fren diski & kaliper -->
+          <circle cx="${cx}" cy="${cy}" r="${inner * 0.85}" fill="#1e293b"/>
+          <circle cx="${cx}" cy="${cy}" r="${inner * 0.62}" fill="#475569" opacity="0.55"/>
+          ${isLux ? `<path d="M${cx + inner * 0.25} ${cy - inner * 0.68} A ${inner * 0.72} ${inner * 0.72} 0 0 1 ${cx + inner * 0.72} ${cy + inner * 0.12}" fill="none" stroke="${caliper}" stroke-width="2.6" stroke-linecap="round"/>` : ''}
+          <!-- Jant çemberi & kollar -->
+          <circle cx="${cx}" cy="${cy}" r="${inner}" fill="none" stroke="${spoke}" stroke-width="1.4"/>
+          <line x1="${cx - inner}" y1="${cy}" x2="${cx + inner}" y2="${cy}" stroke="${spoke}" stroke-width="1.3"/>
+          <line x1="${cx}" y1="${cy - inner}" x2="${cx}" y2="${cy + inner}" stroke="${spoke}" stroke-width="1.3"/>
+          <line x1="${cx - inner * 0.71}" y1="${cy - inner * 0.71}" x2="${cx + inner * 0.71}" y2="${cy + inner * 0.71}" stroke="${spoke}" stroke-width="1.15"/>
+          <line x1="${cx + inner * 0.71}" y1="${cy - inner * 0.71}" x2="${cx - inner * 0.71}" y2="${cy + inner * 0.71}" stroke="${spoke}" stroke-width="1.15"/>
+          ${isLux ? `<line x1="${cx - inner * 0.92}" y1="${cy - inner * 0.38}" x2="${cx + inner * 0.92}" y2="${cy + inner * 0.38}" stroke="${spoke}" stroke-width="0.9"/><line x1="${cx - inner * 0.92}" y1="${cy + inner * 0.38}" x2="${cx + inner * 0.92}" y2="${cy - inner * 0.38}" stroke="${spoke}" stroke-width="0.9"/>` : ''}
+          <circle cx="${cx}" cy="${cy}" r="${r * 0.22}" fill="#1e293b" stroke="${spoke}" stroke-width="0.9"/>
+        </g>`;
+    }
+
+    function renderCarPixelSvg(c) {
+      const bt = getCarBodyType(c);
+      const v = getBrandVisual(c.name);
+      const p = pickRealisticPaint(c);
+      const n = (c.name || '').toLowerCase();
+      const uid = `c${c.id || Math.floor(Math.random() * 99999)}`;
+      const isDmg = c.isDamaged && !c.repaired;
+      const isLux = !!c.isLuxury;
+      const isPorsche = n.includes('porsche');
+      const isRR = n.includes('range rover');
+      const isBMW = n.includes('bmw');
+      const isMerc = n.includes('mercedes');
+      const isAudi = n.includes('audi');
+      const isTogg = n.includes('togg');
+
+      const bgDef = isLux
+        ? `<linearGradient id="bg_${uid}" x1="0" y1="0" x2="0" y2="1">
+             <stop offset="0%" stop-color="#0b0f19"/>
+             <stop offset="72%" stop-color="#1e293b"/>
+             <stop offset="100%" stop-color="#090d16"/>
+           </linearGradient>
+           <radialGradient id="spot_${uid}" cx="50%" cy="10%" r="70%">
+             <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
+             <stop offset="50%" stop-color="rgba(255,255,255,0.08)"/>
+             <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+           </radialGradient>`
+        : `<linearGradient id="bg_${uid}" x1="0" y1="0" x2="0" y2="1">
+             <stop offset="0%" stop-color="#cbd5e1"/>
+             <stop offset="65%" stop-color="#f1f5f9"/>
+             <stop offset="100%" stop-color="#e2e8f0"/>
+           </linearGradient>`;
+
+      const floorFill = isLux ? '#070a12' : '#2d3748';
+      const glassGrad = `<linearGradient id="g_${uid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${isLux ? '#475569' : '#64748b'}"/>
+        <stop offset="32%" stop-color="#0f172a"/>
+        <stop offset="100%" stop-color="#020617"/>
+      </linearGradient>`;
+      const beamGrad = `<linearGradient id="bm_${uid}" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${isLux ? 'rgba(224,242,254,0.48)' : 'rgba(254,249,195,0.42)'}"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+      </linearGradient>`;
+
+      let body = '';
+      if (isPorsche) {
+        // Porsche Macan — eğimli sportif coupe-SUV, keskin omuz, LED stop bar, kırmızı kaliper
+        body = `
+          <ellipse cx="122" cy="87" rx="88" ry="5" fill="rgba(0,0,0,0.52)"/>
+          <polygon points="210,56 238,52 238,68 210,63" fill="url(#bm_${uid})"/>
+          <path d="M22 68 L24 53 Q29 42 48 37 Q78 24 118 25 Q142 27 165 44 Q192 46 212 54 Q218 59 216 69 Q212 75 203 75 L34 75 Q22 75 22 68 Z" fill="url(#b_${uid})" stroke="${p.stroke}" stroke-width="1"/>
+          <path d="M36 49 Q84 31 154 34" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.4"/>
+          <path d="M34 62 Q122 57 204 62" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.2"/>
+          <!-- Camlar + B/C sütun -->
+          <path d="M52 43 Q76 30 112 30 L112 45 L49 45 Z" fill="url(#g_${uid})"/>
+          <path d="M117 30 Q140 32 160 45 L117 45 Z" fill="url(#g_${uid})"/>
+          <path d="M62 44 L76 32 L82 32 L68 44 Z" fill="rgba(255,255,255,0.18)"/>
+          <!-- Ayna & kapı kolu -->
+          <path d="M148 45 L156 41 L159 45 Z" fill="${p.shade}" stroke="${p.stroke}" stroke-width="0.6"/>
+          <rect x="86" y="51" width="10" height="2.4" rx="1.2" fill="rgba(255,255,255,0.4)"/>
+          <rect x="122" y="51" width="10" height="2.4" rx="1.2" fill="rgba(255,255,255,0.4)"/>
+          <!-- LED Far & Stop bar -->
+          <path d="M23 54 L46 52" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+          <path d="M196 54 L214 58" stroke="#fef9c3" stroke-width="3" stroke-linecap="round"/>
+          <rect x="26" y="69" width="186" height="4" rx="2" fill="#09090b" opacity="0.55"/>
+          ${drawAlloyWheel(66, 73, 14.5, true, v.caliper)}
+          ${drawAlloyWheel(174, 73, 14.5, true, v.caliper)}
+        `;
+      } else if (isRR) {
+        // Range Rover Velar — yüzer siyah tavan, keskin yatay lüks çizgi, devasa jant
+        body = `
+          <ellipse cx="122" cy="87" rx="90" ry="5" fill="rgba(0,0,0,0.52)"/>
+          <polygon points="212,52 238,48 238,63 212,58" fill="url(#bm_${uid})"/>
+          <path d="M24 69 L24 46 Q26 39 39 38 L204 40 Q215 43 216 55 L214 70 Q211 74 202 74 L32 74 Q24 74 24 69 Z" fill="url(#b_${uid})" stroke="${p.stroke}" stroke-width="1"/>
+          <path d="M36 38 L54 24 L156 24 L173 39 Z" fill="#09090b"/>
+          <path d="M46 39 L58 29 L110 29 L110 40 Z" fill="url(#g_${uid})"/>
+          <path d="M115 29 L153 29 L167 40 L115 40 Z" fill="url(#g_${uid})"/>
+          <line x1="28" y1="49" x2="210" y2="49" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+          <line x1="112" y1="40" x2="112" y2="70" stroke="rgba(0,0,0,0.32)" stroke-width="1"/>
+          <rect x="24" y="45" width="16" height="4" rx="1.5" fill="#ef4444"/>
+          <rect x="196" y="46" width="18" height="4" rx="1.5" fill="#e0f2fe"/>
+          ${drawAlloyWheel(65, 73, 15, true, v.caliper)}
+          ${drawAlloyWheel(176, 73, 15, true, v.caliper)}
+        `;
+      } else if (bt === 'suv' || isTogg) {
+        body = `
+          <ellipse cx="120" cy="86" rx="86" ry="4.8" fill="rgba(0,0,0,0.38)"/>
+          <polygon points="208,54 236,50 236,66 208,61" fill="url(#bm_${uid})"/>
+          <path d="M62 26 L138 26" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M28 66 L28 49 Q34 40 48 36 L64 27 Q104 22 142 29 L168 44 L204 48 Q212 51 212 60 L209 70 Q206 74 198 74 L38 74 Q28 74 28 66 Z" fill="url(#b_${uid})" stroke="${p.stroke}" stroke-width="1.1"/>
+          ${v.roofDark ? `<path d="M52 38 L66 28 Q104 23 141 30 L158 42 Z" fill="#09090b" opacity="0.88"/>` : ''}
+          <path d="M54 44 L66 33 L100 31 L100 46 L52 46 Z" fill="url(#g_${uid})"/>
+          <path d="M105 31 L138 33 L157 46 L105 46 Z" fill="url(#g_${uid})"/>
+          <path d="M30 68 L208 68 L205 74 L36 74 Z" fill="#0f172a" opacity="0.72"/>
+          <line x1="102" y1="46" x2="102" y2="68" stroke="rgba(0,0,0,0.3)" stroke-width="1"/>
+          <rect x="80" y="52" width="10" height="2.4" rx="1" fill="rgba(0,0,0,0.4)"/>
+          <rect x="114" y="52" width="10" height="2.4" rx="1" fill="rgba(0,0,0,0.4)"/>
+          <path d="M192 50 L210 52 L209 57 L191 56 Z" fill="${isTogg ? '#ccfbf1' : '#fef08a'}"/>
+          <path d="M28 49 L40 48 L39 55 L28 54 Z" fill="#ef4444"/>
+          ${drawAlloyWheel(66, 73, 13.6, isLux, v.caliper)}
+          ${drawAlloyWheel(174, 73, 13.6, isLux, v.caliper)}
+        `;
+      } else if (bt === 'van') {
+        body = `
+          <ellipse cx="120" cy="86" rx="88" ry="4.8" fill="rgba(0,0,0,0.36)"/>
+          <polygon points="210,56 236,52 236,68 210,63" fill="url(#bm_${uid})"/>
+          <path d="M26 71 L26 28 Q26 20 36 20 L152 20 Q162 20 170 31 L182 46 L206 50 Q213 53 213 62 L210 72 Q208 74 200 74 L34 74 Q26 74 26 71 Z" fill="url(#b_${uid})" stroke="${p.stroke}" stroke-width="1.1"/>
+          <path d="M144 26 L160 26 L176 44 L144 44 Z" fill="url(#g_${uid})"/>
+          <line x1="106" y1="24" x2="106" y2="71" stroke="rgba(0,0,0,0.32)" stroke-width="1.3"/>
+          <line x1="34" y1="53" x2="100" y2="53" stroke="${p.shade}" stroke-width="2" opacity="0.5"/>
+          <rect x="114" y="51" width="10" height="2.6" rx="1" fill="rgba(0,0,0,0.45)"/>
+          <path d="M196 52 L211 54 L210 59 L195 58 Z" fill="#fef08a"/>
+          <rect x="26" y="40" width="6" height="19" rx="2" fill="#ef4444"/>
+          ${drawAlloyWheel(66, 73, 12.2, false, v.caliper)}
+          ${drawAlloyWheel(174, 73, 12.2, false, v.caliper)}
+        `;
+      } else if (bt === 'hatchback') {
+        body = `
+          <ellipse cx="120" cy="86" rx="74" ry="4.5" fill="rgba(0,0,0,0.34)"/>
+          <polygon points="198,58 224,54 224,69 198,64" fill="url(#bm_${uid})"/>
+          <path d="M40 66 L42 49 Q49 38 64 33 Q98 27 136 33 L164 49 L196 53 Q204 56 204 64 L201 72 Q198 74 190 74 L48 74 Q40 74 40 66 Z" fill="url(#b_${uid})" stroke="${p.stroke}" stroke-width="1.1"/>
+          <path d="M52 35 L66 31 L67 35 Z" fill="${p.shade}"/>
+          <path d="M62 47 L72 36 L106 34 L106 47 Z" fill="url(#g_${uid})"/>
+          <path d="M111 34 L138 36 L156 47 L111 47 Z" fill="url(#g_${uid})"/>
+          <line x1="108" y1="47" x2="108" y2="71" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+          <rect x="88" y="54" width="9" height="2.2" rx="1" fill="rgba(0,0,0,0.4)"/>
+          <rect x="118" y="54" width="9" height="2.2" rx="1" fill="rgba(0,0,0,0.4)"/>
+          <path d="M186 55 L202 57 L201 62 L185 60 Z" fill="#fef08a"/>
+          <path d="M40 52 L50 50 L49 58 L40 57 Z" fill="#ef4444"/>
+          ${drawAlloyWheel(74, 73, 12, false, v.caliper)}
+          ${drawAlloyWheel(166, 73, 12, false, v.caliper)}
+        `;
+      } else {
+        // Executive / Standart Sedan (BMW 5, Mercedes E, Audi A6, Passat, Egea, Corolla, Civic, Megane)
+        const sharpTail = isAudi || isBMW;
+        const chromeTrim = isMerc || isLux;
+        body = `
+          <ellipse cx="120" cy="87" rx="88" ry="4.8" fill="rgba(0,0,0,${isLux ? '0.5' : '0.35'})"/>
+          <polygon points="212,56 238,52 238,67 212,62" fill="url(#bm_${uid})"/>
+          <path d="M22 68 L24 53 Q30 48 50 45 L70 35 Q108 26 146 33 L170 48 L206 53 Q215 56 215 65 L212 72 Q209 74 202 74 L32 74 Q22 74 22 68 Z" fill="url(#b_${uid})" stroke="${p.stroke}" stroke-width="1.1"/>
+          <path d="M36 53 Q120 47 200 55" fill="none" stroke="rgba(255,255,255,${isLux ? '0.5' : '0.38'})" stroke-width="1.3"/>
+          <path d="M64 47 L78 35 L110 33 L110 47 Z" fill="url(#g_${uid})" ${chromeTrim ? 'stroke="rgba(226,232,240,0.65)" stroke-width="0.9"' : ''}/>
+          <path d="M115 33 L144 35 L164 47 L115 47 Z" fill="url(#g_${uid})" ${chromeTrim ? 'stroke="rgba(226,232,240,0.65)" stroke-width="0.9"' : ''}/>
+          <line x1="112" y1="47" x2="112" y2="71" stroke="rgba(0,0,0,0.3)" stroke-width="1"/>
+          <rect x="88" y="54" width="10" height="2.2" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <rect x="122" y="54" width="10" height="2.2" rx="1" fill="rgba(255,255,255,0.35)"/>
+          <path d="M194 54 L212 56 L211 60 L193 59 Z" fill="${isLux ? '#e0f2fe' : '#fef08a'}"/>
+          <path d="M23 53 L38 ${sharpTail ? '51' : '52'} L36 58 L23 58 Z" fill="#ef4444"/>
+          ${isBMW ? `<rect x="30" y="69" width="178" height="3.2" fill="#1e3a8a" opacity="0.5"/>` : ''}
+          ${drawAlloyWheel(66, 73, isLux ? 13.4 : 12.2, isLux, v.caliper)}
+          ${drawAlloyWheel(174, 73, isLux ? 13.4 : 12.2, isLux, v.caliper)}
+        `;
+      }
+
+      const tag = isDmg
+        ? `<rect x="8" y="8" width="52" height="16" rx="8" fill="#dc2626"/><text x="34" y="19" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">HASARLI</text>`
+        : isLux
+          ? `<rect x="8" y="8" width="60" height="16" rx="8" fill="rgba(245,158,11,0.95)"/><text x="38" y="19" text-anchor="middle" font-size="7.8" font-weight="800" fill="#09090b">★ PRESTİJ</text>`
+          : `<rect x="8" y="8" width="56" height="15" rx="7.5" fill="rgba(15,23,42,0.72)"/><text x="36" y="18.2" text-anchor="middle" font-size="6.8" font-weight="700" fill="#e2e8f0">${p.name.split(' ')[0].toUpperCase()}</text>`;
+
+      return `
+        <svg viewBox="0 0 240 100" class="w-full h-24 sm:h-28 rounded-xl border ${isLux ? 'border-amber-400/60 shadow-md' : 'border-stone-200/90 shadow-inner'}">
+          <defs>
+            ${bgDef}
+            <linearGradient id="b_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${p.hi}"/>
+              <stop offset="36%" stop-color="${p.body}"/>
+              <stop offset="100%" stop-color="${p.shade}"/>
+            </linearGradient>
+            ${glassGrad}
+            ${beamGrad}
+          </defs>
+          <rect width="240" height="78" fill="url(#bg_${uid})"/>
+          ${isLux ? `<rect width="240" height="78" fill="url(#spot_${uid})"/>` : ''}
+          <rect y="78" width="240" height="22" fill="${floorFill}"/>
+          ${isLux ? `<line x1="0" y1="78" x2="240" y2="78" stroke="rgba(245,158,11,0.45)" stroke-width="1.2"/>` : `<line x1="12" y1="89" x2="228" y2="89" stroke="#e2e8f0" stroke-width="1.4" stroke-dasharray="16 16" opacity="0.32"/>`}
+          ${body}
+          ${tag}
+          <rect x="158" y="8" width="74" height="16" rx="8" fill="${isLux ? 'rgba(255,255,255,0.12)' : '#23352f'}" stroke="${isLux ? 'rgba(255,255,255,0.25)' : 'none'}" stroke-width="0.8"/>
+          <text x="195" y="19" text-anchor="middle" font-size="7.4" font-weight="800" fill="#fff">${v.badge}${v.full ? ' ' + v.full : ''}</text>
+        </svg>`;
+    }
+
+    function renderPropPixelSvg(p) {
+      const tip = (p.type || '').toLowerCase();
+      const uid = `p${p.id || Math.floor(Math.random() * 99999)}`;
+      let art = '';
+
+      if (tip.includes('villa') || tip.includes('müstakil')) {
+        art = `
+          <ellipse cx="122" cy="81" rx="82" ry="5" fill="rgba(15,23,42,0.22)"/>
+          <!-- Taş yol -->
+          <polygon points="104,81 134,81 146,100 92,100" fill="#d6d3d1"/>
+          <!-- Ana villa gövde -->
+          <rect x="64" y="42" width="112" height="39" rx="2" fill="#fef3c7" stroke="#92400e" stroke-width="1"/>
+          <rect x="64" y="42" width="112" height="4" fill="#d97706" opacity="0.35"/>
+          <!-- Kiremit çatı -->
+          <polygon points="50,44 120,14 190,44" fill="url(#roof_${uid})" stroke="#7f1d1d" stroke-width="1.1"/>
+          <rect x="148" y="20" width="9" height="16" fill="#991b1b"/>
+          <!-- Pergola & Teras -->
+          <rect x="144" y="54" width="38" height="3" fill="#78350f"/>
+          <line x1="178" y1="54" x2="178" y2="81" stroke="#78350f" stroke-width="3"/>
+          <!-- Kapı & camlar -->
+          <rect x="108" y="56" width="22" height="25" rx="2" fill="#78350f"/>
+          <rect x="74" y="50" width="22" height="16" rx="2" fill="url(#win_${uid})" stroke="#0369a1" stroke-width="1"/>
+          <rect x="142" y="58" width="26" height="23" rx="2" fill="url(#win_${uid})" stroke="#0369a1" stroke-width="1"/>
+          <!-- Havuz yansıması -->
+          <ellipse cx="42" cy="88" rx="24" ry="6" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1.4"/>
+          <!-- Akdeniz selvi & ağaçlar -->
+          <ellipse cx="44" cy="54" rx="8" ry="20" fill="#15803d"/>
+          <rect x="196" y="58" width="5" height="22" fill="#78350f"/>
+          <circle cx="198.5" cy="48" r="14" fill="#166534"/>
+          <circle cx="194" cy="43" r="6" fill="#4ade80" opacity="0.4"/>
+        `;
+      } else if (tip.includes('dükkan')) {
+        art = `
+          <ellipse cx="120" cy="82" rx="86" ry="5" fill="rgba(15,23,42,0.25)"/>
+          <rect x="44" y="22" width="152" height="60" rx="3" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>
+          <rect x="44" y="70" width="152" height="12" fill="#cbd5e1"/>
+          <!-- Tabela -->
+          <rect x="62" y="13" width="116" height="15" rx="4" fill="#23352f"/>
+          <text x="120" y="23.5" text-anchor="middle" font-size="8" font-weight="800" fill="#fbbf24">CADDE DÜKKAN</text>
+          <!-- Çizgili tente -->
+          <path d="M36 33 L204 33 L196 45 L44 45 Z" fill="#0f766e"/>
+          <path d="M62 33 L76 33 L74 45 L58 45 Z M110 33 L126 33 L126 45 L110 45 Z M160 33 L174 33 L178 45 L162 45 Z" fill="rgba(255,255,255,0.82)"/>
+          <!-- Geniş vitrin camı + parlama -->
+          <rect x="54" y="50" width="90" height="26" rx="2" fill="url(#win_${uid})" stroke="#0c4a6e" stroke-width="1"/>
+          <polygon points="62,76 84,50 100,50 78,76" fill="rgba(255,255,255,0.34)"/>
+          <!-- Giriş kapısı -->
+          <rect x="154" y="50" width="30" height="32" rx="2" fill="#1e293b"/>
+          <rect x="158" y="54" width="22" height="18" rx="1" fill="#7dd3fc" opacity="0.8"/>
+        `;
+      } else if (tip.includes('arsa') || tip.includes('tarla')) {
+        art = `
+          <!-- Uzak tepeler -->
+          <path d="M0 58 Q60 36 125 54 Q185 68 240 46 L240 100 L0 100 Z" fill="#65a30d"/>
+          <path d="M0 68 Q90 54 175 68 Q215 72 240 62 L240 100 L0 100 Z" fill="#84cc16"/>
+          <!-- Parsel sınır & asfalt yol -->
+          <polygon points="46,72 178,66 204,84 26,88" fill="rgba(254,240,138,0.28)" stroke="#facc15" stroke-width="1.8" stroke-dasharray="6 4"/>
+          <line x1="46" y1="60" x2="46" y2="74" stroke="#78350f" stroke-width="3"/>
+          <line x1="178" y1="54" x2="178" y2="68" stroke="#78350f" stroke-width="3"/>
+          <rect y="88" width="240" height="12" fill="#334155"/>
+          <line x1="10" y1="94" x2="230" y2="94" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="14 14" opacity="0.5"/>
+          <!-- Güneş & zeytin ağacı -->
+          <circle cx="192" cy="24" r="12" fill="#facc15"/>
+          <circle cx="192" cy="24" r="17" fill="#fef08a" opacity="0.35"/>
+          <rect x="34" y="45" width="4.5" height="18" fill="#78350f"/>
+          <circle cx="36" cy="38" r="11" fill="#15803d"/>
+        `;
+      } else {
+        const floors = tip.includes('3+1') ? 4 : tip.includes('2+1') ? 3 : 2;
+        const bH = floors * 13 + 12;
+        const bY = 81 - bH;
+        let wins = '';
+        for (let f = 0; f < floors; f++) {
+          const wy = bY + 8 + f * 13;
+          wins += `
+            <rect x="74" y="${wy}" width="20" height="8" rx="1.2" fill="url(#win_${uid})"/>
+            <rect x="110" y="${wy}" width="20" height="8" rx="1.2" fill="#fef08a" opacity="0.9"/>
+            <rect x="146" y="${wy}" width="20" height="8" rx="1.2" fill="url(#win_${uid})"/>
+            <rect x="71" y="${wy + 7.5}" width="26" height="2.6" rx="1" fill="#64748b"/>
+            <rect x="143" y="${wy + 7.5}" width="26" height="2.6" rx="1" fill="#64748b"/>
+          `;
+        }
+        art = `
+          <ellipse cx="120" cy="81" rx="68" ry="4.5" fill="rgba(15,23,42,0.2)"/>
+          <rect x="64" y="${bY}" width="112" height="${bH}" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+          <rect x="58" y="${bY - 5}" width="124" height="6" rx="2" fill="#334155"/>
+          ${wins}
+          <rect x="110" y="68" width="20" height="13" rx="1.5" fill="#1e293b"/>
+          <rect x="104" y="65" width="32" height="3.5" rx="1" fill="#475569"/>
+          <rect x="34" y="58" width="4.5" height="22" fill="#78350f"/>
+          <circle cx="36" cy="50" r="12" fill="#16a34a"/>
+          <circle cx="198" cy="72" r="9" fill="#15803d"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 240 100" class="w-full h-24 sm:h-28 rounded-xl border border-stone-200/90 shadow-inner">
+          <defs>
+            <linearGradient id="psky_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#93c5fd"/>
+              <stop offset="100%" stop-color="#f0f9ff"/>
+            </linearGradient>
+            <linearGradient id="roof_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#dc2626"/>
+              <stop offset="100%" stop-color="#7f1d1d"/>
+            </linearGradient>
+            <linearGradient id="win_${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+          </defs>
+          <rect width="240" height="81" fill="url(#psky_${uid})"/>
+          <ellipse cx="48" cy="20" rx="20" ry="7" fill="#ffffff" opacity="0.82"/>
+          <ellipse cx="182" cy="26" rx="24" ry="8" fill="#ffffff" opacity="0.72"/>
+          <rect y="81" width="240" height="19" fill="#4d7c0f"/>
+          ${art}
+          <rect x="8" y="8" width="68" height="16" rx="8" fill="#23352f" opacity="0.92"/>
+          <text x="42" y="19" text-anchor="middle" font-size="7.2" font-weight="800" fill="#fff">${(p.type || '').slice(0, 12).toUpperCase()}</text>
+        </svg>`;
+    }
+
+    let aucState = null;
+
+    function viewIhale(caps) {
+      const list = state.auctionMarket || [];
+      return `
+        <div class="space-y-4">
+          <div class="bg-[#23352f] rounded-2xl p-5 text-white flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Günün Çekişmeli Açık Artırmaları</div>
+              <h3 class="text-xl font-extrabold mt-0.5">İhale Salonu</h3>
+              <p class="text-xs text-stone-300 mt-0.5">8 rakip galeriyle canlı teklif savaşına gir, piyasa altı araçları kap! Garaj: ${state.garage.length}/${caps.car}</p>
+            </div>
+            <div class="bg-white/10 px-3.5 py-2 rounded-xl text-xs font-semibold">
+              Kazanılan İhale: <strong class="text-amber-300">${state.stats.auctionsWon || 0}</strong>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${list.map(c => {
+              const bt = getCarBodyType(c);
+              const startBid = c.startBid || roundTo(c.market * 0.72, 10000);
+              return `
+                <div class="bg-white rounded-2xl border border-stone-200 p-4 card-hover flex flex-col justify-between gap-3">
+                  <div class="space-y-2">
+                    <div data-act="showdmg" data-src="auto" data-id="${c.id}" class="cursor-pointer">${renderCarPixelSvg(c)}</div>
+                    <div class="flex items-start justify-between gap-2">
+                      <h4 data-act="showdmg" data-src="auto" data-id="${c.id}" class="font-bold text-sm sm:text-base text-[#23352f] cursor-pointer hover:underline">${c.name}</h4>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 shrink-0">${getCarBodyLabel(bt)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                      ${c.isLuxury ? '<span class="text-[10px] font-bold bg-amber-500 text-stone-950 px-2 py-0.5 rounded-full">★ LÜKS</span>' : ''}
+                      ${c.isDamaged ? `<span class="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-full">${c.damageType}</span>` : '<span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Hasarsız / Temiz</span>'}
+                    </div>
+                    <div class="text-xs text-stone-600 mt-1.5">📍 ${c.city || state.homeCity} • ${c.fuel} • ${c.gear} • ${c.km.toLocaleString('tr-TR')} km</div>
+                    <div class="text-xs text-stone-500 mt-0.5">Tahmini Piyasa: <strong>${fmtTL(c.market)}</strong></div>
+                  </div>
+                  <div class="pt-2 border-t border-stone-100 space-y-2">
+                    <div class="flex justify-between items-baseline">
+                      <span class="text-[10px] uppercase text-stone-400">Açılış Fiyatı</span>
+                      <span class="font-extrabold text-base text-emerald-800">${fmtTL(startBid)}</span>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button data-act="showdmg" data-src="auto" data-id="${c.id}" class="py-2 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold cursor-pointer">🔍 Şema</button>
+                      <button data-act="joinauc" data-id="${c.id}" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-extrabold cursor-pointer">İhaleye Katıl ⚡1</button>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('') || `<div class="col-span-3 bg-white rounded-2xl p-8 text-center text-stone-500 border">Bugünkü ihaleler tamamlandı. Yeni gün ile yeni araçlar gelir!</div>`}
+          </div>
+        </div>`;
+    }
+
+    function openAuctionModal(carId) {
+      const caps = getCaps();
+      if (state.garage.length >= caps.car) { toast(`Garaj dolu (${caps.car} araç).`, 'err'); return; }
+      const car = (state.auctionMarket || []).find(x => x.id === carId);
+      if (!car) return;
+      if (!consumeEnergy(1)) return;
+
+      const shuffled = [...state.rivals].sort(() => Math.random() - 0.5);
+      const count = rnd(3, 4);
+      const bidders = shuffled.slice(0, count).map(r => {
+        const aggression = r.style.includes('Agresif') || r.style.includes('İhaleci') ? 1.07 : r.style.includes('Lüks') && car.isLuxury ? 1.09 : 0.96 + Math.random() * 0.08;
+        return {
+          name: r.name,
+          style: r.style,
+          active: true,
+          maxBid: roundTo(car.market * (aggression - 0.05 + Math.random() * 0.09), 5000),
+        };
+      });
+
+      const startBid = car.startBid || roundTo(car.market * 0.72, 10000);
+      aucState = {
+        car,
+        currentBid: startBid,
+        leader: 'Açılış Fiyatı',
+        leaderIsMe: false,
+        bidders,
+        ended: false,
+        logs: [`İhale başladı! ${car.name} için açılış fiyatı: ${fmtTL(startBid)}.`],
+      };
+      document.getElementById('auc-title').textContent = car.name;
+      document.getElementById('auc-sub').textContent = `Piyasa: ~${fmtTL(car.market)} • ${bidders.length} rakip firma salonda`;
+      document.getElementById('auc-bid-input').value = startBid + 15000;
+      document.getElementById('auc-controls').classList.remove('hidden');
+      document.getElementById('auc-quit').textContent = 'Çekil';
+      renderAuctionUI();
+      document.getElementById('modal-auction').classList.remove('hidden');
+    }
+
+    function renderAuctionUI() {
+      if (!aucState) return;
+      document.getElementById('auc-current-bid').textContent = fmtTL(aucState.currentBid);
+      document.getElementById('auc-leader').textContent = aucState.leaderIsMe ? `SİZ (${state.shopName}) öndesiniz!` : `Önde: ${aucState.leader}`;
+      document.getElementById('auc-leader').className = `text-xs font-bold mt-0.5 ${aucState.leaderIsMe ? 'text-emerald-700' : 'text-amber-700'}`;
+      document.getElementById('auc-rivals').innerHTML = aucState.bidders.map(b =>
+        `<span class="px-2 py-0.5 rounded-full ${b.active ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-stone-100 text-stone-400 line-through'}">${b.name}</span>`
+      ).join('');
+      const logEl = document.getElementById('auc-log');
+      logEl.innerHTML = aucState.logs.map(l => `<div>${l}</div>`).join('');
+      logEl.scrollTop = logEl.scrollHeight;
+      document.getElementById('auc-hammer').textContent = aucState.ended ? 'Çekiç: SATILDI!' : 'Çekiç: Açık';
+      if (aucState.ended) {
+        document.getElementById('auc-controls').classList.add('hidden');
+        document.getElementById('auc-quit').textContent = 'Kapat';
+      }
+    }
+
+    function submitAuctionBid() {
+      if (!aucState || aucState.ended) return;
+      const val = parseInt(document.getElementById('auc-bid-input').value, 10);
+      const minNext = aucState.currentBid + 10000;
+      if (!val || val < minNext) { toast(`Teklifiniz en az ${fmtTL(minNext)} olmalı.`, 'err'); return; }
+      if (state.cash < val + 3500) { toast(`Noter dahil ${fmtTL(val + 3500)} nakit gerekiyor.`, 'err'); return; }
+
+      aucState.currentBid = roundTo(val, 5000);
+      aucState.leader = state.shopName;
+      aucState.leaderIsMe = true;
+      aucState.logs.push(`<strong>Siz:</strong> ${fmtTL(aucState.currentBid)} teklif verdiniz!`);
+      sfxClick();
+      renderAuctionUI();
+
+      // Rakipler tepki veriyor
+      setTimeout(() => {
+        if (!aucState || aucState.ended) return;
+        const willing = aucState.bidders.filter(b => b.active && b.maxBid >= aucState.currentBid + 10000);
+        aucState.bidders.forEach(b => {
+          if (b.active && b.maxBid < aucState.currentBid + 10000) {
+            b.active = false;
+            aucState.logs.push(`<span class="text-stone-400">${b.name}: "Bu rakam beni aşar, çekiliyorum."</span>`);
+          }
+        });
+
+        if (willing.length === 0) {
+          // Oyuncu kazandı!
+          aucState.ended = true;
+          const total = aucState.currentBid + 3500;
+          state.cash -= total;
+          const car = aucState.car;
+          car.cost = total;
+          state.garage.push(car);
+          state.auctionMarket = state.auctionMarket.filter(x => x.id !== car.id);
+          state.stats.carsBought++;
+          state.stats.auctionsWon = (state.stats.auctionsWon || 0) + 1;
+          state.dealsWon++;
+          state.history.unshift(`Gün ${state.day}: İHALEDEN ALINDI — ${car.name} (${fmtTL(total)}).`);
+          aucState.logs.push(`<strong class="text-emerald-700">🔨 Gidiyor... Gidiyor... SATILDI! Tebrikler, araç sizin!</strong>`);
+          sfxSuccess(); toast(`İhaleyi kazandınız! ${car.name} garajınıza eklendi.`, 'ok');
+          addXp(35, 'İhale Zaferi');
+          saveGame(); renderAll(); renderAuctionUI();
+          return;
+        }
+
+        const challenger = pick(willing);
+        const raise = pick([15000, 20000, 30000]);
+        const nextBid = Math.min(challenger.maxBid, roundTo(aucState.currentBid + raise, 5000));
+        aucState.currentBid = nextBid;
+        aucState.leader = challenger.name;
+        aucState.leaderIsMe = false;
+        aucState.logs.push(`<strong class="text-amber-800">${challenger.name}:</strong> ${fmtTL(nextBid)} ile üstüne çıktı!`);
+        document.getElementById('auc-bid-input').value = nextBid + 15000;
+        sfxWarn();
+        renderAuctionUI();
+      }, 500);
+    }
+
     function viewGaleri(caps) {
       let list = [...state.carMarket];
       if (carFilter !== 'Tümü') list = list.filter(c => c.diff === carFilter);
@@ -1507,7 +2429,8 @@
               const hasar = (!c.painted && !c.changed && !c.tramer) ? 'Hatasız' : `${c.painted}B/${c.changed}D • ${fmtTL(c.tramer)}`;
               return `
                 <div class="bg-white rounded-2xl border border-stone-200 p-4 card-hover flex flex-col justify-between gap-3">
-                  <div>
+                  <div class="space-y-2">
+                    <div data-act="showdmg" data-src="market" data-id="${c.id}" class="cursor-pointer">${renderCarPixelSvg(c)}</div>
                     <div class="flex items-start justify-between gap-2">
                       <h4 data-act="showdmg" data-src="market" data-id="${c.id}" class="font-bold text-sm sm:text-base text-[#23352f] cursor-pointer hover:underline">${c.name}</h4>
                       <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badge}">${c.diff}</span>
@@ -1572,7 +2495,8 @@
               const badge = p.diff === 'Kolay' ? 'bg-emerald-100 text-emerald-800' : p.diff === 'Orta' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800';
               return `
                 <div class="bg-white rounded-2xl border border-stone-200 p-4 card-hover flex flex-col justify-between gap-3 ${needsLv2 ? 'opacity-75' : ''}">
-                  <div>
+                  <div class="space-y-2">
+                    ${renderPropPixelSvg(p)}
                     <div class="flex items-start justify-between gap-2">
                       <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">${p.mode}</span>
                       <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${p.diff}</span>
@@ -1595,12 +2519,217 @@
         </div>`;
     }
 
+    const BUYER_NAMES = ['Mehmet K.', 'Burak Oto', 'Ayşe D.', 'Emre T.', 'Zeynep S.', 'Mustafa Y.', 'Hakan A.', 'Selin Ç.'];
+    const BUYER_QUOTES = {
+      high: ['Ekspertiz raporunu gördüm, araç tertemiz. Bugün noterde bitirelim.', 'Fiyatınız makul, kredi hazır. El sıkışalım.', 'Aradığım araç buydu, ciddi alıcıyım.'],
+      mid: ['Açıklamanız güven verdi ama ufak bir pazarlık payı bırakırsanız alırım.', 'Nakit hazırım, bu rakama anlaşırsak yarın geliyorum.', 'Biraz daha inerseniz hemen bitirelim.'],
+      low: ['Piyasada emsalleri var, nakit olarak ancak bu rakam çıkar.', 'Fiyat yüksek kalmış, son teklifim budur.', 'Al-satçı olarak ancak bu rakamdan alabilirim.'],
+    };
+
+    function getOfferDiffMult() {
+      const d = (state && state.offerDifficulty) || 'normal';
+      return d === 'easy' ? 1.25 : d === 'hard' ? 0.72 : 1.0;
+    }
+
+    function calcOfferChance(c) {
+      const ask = c.listPrice || c.market;
+      const ratio = ask / Math.max(1, c.market);
+      let base = ratio <= 0.94 ? 0.90 : ratio <= 0.99 ? 0.76 : ratio <= 1.04 ? 0.56 : ratio <= 1.12 ? 0.30 : 0.12;
+      if (c.inspected) base += 0.20;
+      if (c.listDesc && c.listDesc.trim().length >= 18) base += 0.08;
+      if (c.boosted) base += 0.25;
+      if (hasUpgrade('vitrin')) base += 0.07;
+      if (hasUpgrade('studio')) base += 0.06;
+      if (hasUpgrade('lounge')) base += 0.08;
+      if (hasUpgrade('crm')) base += 0.06;
+      if (hasStaff('sales_mgr')) base += 0.12;
+      if (hasTraining('tr_neg')) base += 0.06;
+      if (c.isDamaged && !c.repaired) base -= 0.24;
+      base *= (0.82 + (state.rep / 250)) * getOfferDiffMult() * (state.activeShock ? state.activeShock.offerMult : 1.0);
+      const chance = Math.max(0.05, Math.min(0.96, base));
+      const label = chance >= 0.78 ? 'Çok Kolay' : chance >= 0.58 ? 'Kolay' : chance >= 0.38 ? 'Orta' : chance >= 0.20 ? 'Zor' : 'Çok Zor';
+      return { chance, pct: Math.round(chance * 100), label, ratio };
+    }
+
+    function genBuyerOffer(c) {
+      const ask = c.listPrice || c.market;
+      const ratio = ask / Math.max(1, c.market);
+      const baseMult = c.inspected ? 0.955 : 0.915;
+      const dmgPen = (c.isDamaged && !c.repaired) ? 0.90 : 1.0;
+      const spread = Math.random() * 0.075;
+      const raw = Math.min(ask, c.market * (baseMult + spread) * dmgPen);
+      const amount = Math.max(150000, roundTo(raw, 5000));
+      const pctDiff = Math.round(((amount - ask) / ask) * 100);
+      const tier = ratio <= 1.00 ? 'high' : ratio <= 1.09 ? 'mid' : 'low';
+      return {
+        id: state.nextId++,
+        buyer: pick(BUYER_NAMES),
+        amount,
+        pctDiff,
+        quote: pick(BUYER_QUOTES[tier]),
+        day: state.day,
+      };
+    }
+
+    let lstCarId = null;
+    let offCarId = null;
+
+    function updateListingGauge() {
+      const c = state.garage.find(x => x.id === lstCarId);
+      if (!c) return;
+      const price = parseInt(document.getElementById('lst-price').value, 10) || c.market;
+      const ratio = price / Math.max(1, c.market);
+      // Slider sync (80..125)
+      document.getElementById('lst-slider').value = Math.max(80, Math.min(125, Math.round(ratio * 100)));
+      // Needle angle: -82 deg (Ucuz/0.80) -> 0 deg (Piyasa/1.00) -> +82 deg (Pahalı/1.25)
+      const clamped = Math.max(0.80, Math.min(1.25, ratio));
+      const angle = ((clamped - 0.80) / 0.45) * 164 - 82;
+      document.getElementById('lst-needle-group').setAttribute('transform', `rotate(${angle.toFixed(1)} 120 114)`);
+
+      let lbl = 'Piyasa Değerinde', cls = 'text-amber-700';
+      if (ratio < 0.94) { lbl = 'Çok Uygun / Kelepir Fiyat'; cls = 'text-emerald-700'; }
+      else if (ratio < 0.99) { lbl = 'Uygun / Fırsat Fiyatı'; cls = 'text-lime-700'; }
+      else if (ratio > 1.12) { lbl = 'Pahalı / Çok Zor Satılır'; cls = 'text-red-700'; }
+      else if (ratio > 1.04) { lbl = 'Piyasa Üstü (Biraz Yüksek)'; cls = 'text-orange-700'; }
+      const gLbl = document.getElementById('lst-gauge-label');
+      gLbl.textContent = `${lbl} (%${Math.round(ratio * 100)})`;
+      gLbl.className = `text-sm font-extrabold mt-1 ${cls}`;
+
+      const tempCar = {
+        ...c,
+        listPrice: price,
+        listDesc: document.getElementById('lst-desc').value,
+        boosted: document.getElementById('lst-boost').checked,
+      };
+      const ch = calcOfferChance(tempCar);
+      document.getElementById('lst-chance-info').textContent = `Teklif Gelme Kolaylığı: ${ch.label} (Günlük ~%${ch.pct} şans)`;
+    }
+
+    function openListingModal(carId) {
+      const c = state.garage.find(x => x.id === carId);
+      if (!c) return;
+      if (c.inRepair) { toast(`Araç şu an Yücel Oto Boya'da onarımda (Kalan: ${c.repairDaysLeft} gün).`, 'err'); return; }
+      lstCarId = carId;
+      document.getElementById('lst-title').textContent = c.listed ? `İlanı Düzenle — ${c.name}` : `İlana Koy — ${c.name}`;
+      document.getElementById('lst-sub').textContent = `Maliyet: ${fmtTL(c.cost)} • Piyasa: ${fmtTL(c.market)}`;
+      document.getElementById('lst-market-ref').textContent = `Piyasa: ${fmtTL(c.market)}`;
+      document.getElementById('lst-price').value = c.listed ? c.listPrice : c.market;
+      document.getElementById('lst-desc').value = c.listDesc || '';
+      document.getElementById('lst-boost').checked = !!c.boosted;
+      const payVal = c.listAsNote ? 'note' : 'cash';
+      document.querySelectorAll('input[name="lst-pay"]').forEach(r => { r.checked = (r.value === payVal); });
+      const expBtn = document.getElementById('lst-exp-btn');
+      const expSt = document.getElementById('lst-exp-status');
+      if (c.inspected) {
+        expSt.textContent = '✓ Ekspertiz raporu ilana eklendi (+%20 teklif gücü).';
+        expBtn.classList.add('hidden');
+      } else {
+        expSt.textContent = 'Rapor eklemek teklif şansını +%20 ve teklif tutarını artırır.';
+        expBtn.classList.remove('hidden');
+      }
+      document.getElementById('lst-remove-btn').classList.toggle('hidden', !c.listed);
+      updateListingGauge();
+      document.getElementById('modal-listing').classList.remove('hidden');
+    }
+
+    function openOffersModal(carId) {
+      const c = state.garage.find(x => x.id === carId);
+      if (!c) return;
+      offCarId = carId;
+      document.getElementById('off-title').textContent = `Gelen Teklifler — ${c.name}`;
+      document.getElementById('off-sub').textContent = `İlan Fiyatınız: ${fmtTL(c.listPrice)} • ${(c.offers || []).length} aktif teklif`;
+      const el = document.getElementById('off-list');
+      const offers = c.offers || [];
+      el.innerHTML = offers.map(o => `
+        <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <strong class="text-sm text-[#23352f]">${o.buyer}</strong>
+              <span class="text-[10px] text-stone-400 ml-1">Gün ${o.day}</span>
+              <p class="text-stone-600 mt-0.5 italic">"${o.quote}"</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-extrabold text-sm text-emerald-800">${fmtTL(o.amount)}</div>
+              <div class="text-[10px] font-bold ${o.pctDiff >= 0 ? 'text-emerald-700' : 'text-amber-700'}">${o.pctDiff >= 0 ? 'Tam Fiyat!' : `%${o.pctDiff}`}</div>
+            </div>
+          </div>
+          <div class="flex gap-1.5 pt-1 border-t border-stone-200/70">
+            <button data-offact="accept" data-oid="${o.id}" class="flex-1 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">✓ Kabul Et</button>
+            <button data-offact="neg" data-oid="${o.id}" class="flex-1 py-1.5 rounded-lg bg-[#23352f] hover:bg-[#192823] text-white font-bold cursor-pointer">Pazarlığa Çek</button>
+            <button data-offact="reject" data-oid="${o.id}" class="px-3 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold cursor-pointer">Reddet</button>
+          </div>
+        </div>
+      `).join('') || `<div class="p-6 text-center text-xs text-stone-500">Bu ilan için henüz teklif gelmedi. <strong>Yeni Gün</strong> dedikçe fiyat ve ekspertiz durumuna göre teklifler gelir.</div>`;
+
+      el.querySelectorAll('[data-offact]').forEach(btn => btn.addEventListener('click', () => handleOfferAction(btn.dataset.offact, Number(btn.dataset.oid))));
+      document.getElementById('modal-offers').classList.remove('hidden');
+    }
+
+    function finalizeCarSale(c, final, asNote) {
+      if (asNote) {
+        const down = Math.round(final * 0.5);
+        state.cash += down;
+        state.notes.push({ id: state.nextId++, dir: 'in', desc: c.name, amount: roundTo((final - down) / 3, 1000), left: 3, dueDay: state.day + 5 });
+      } else {
+        state.cash += final;
+      }
+      const profit = final - c.cost;
+      state.totalProfit += profit;
+      if (profit > 0) state.periodProfit = (state.periodProfit || 0) + profit;
+      state.dealsWon++; state.stats.carsSold++;
+      if (c.isDamaged && !c.repaired) { state.rep = Math.max(0, state.rep - 2); toast('Hasarlı araç satıldı! İtibar -2.', 'err'); }
+      state.garage = state.garage.filter(x => x.id !== c.id);
+      state.history.unshift(`Gün ${state.day}: ${c.name} ilandan satıldı (${profit >= 0 ? '+' : ''}${fmtTL(profit)}).`);
+      sfxSuccess();
+      toast(`Satış tamam! Net: ${profit >= 0 ? '+' : ''}${fmtTL(profit)}`, 'ok');
+      addXp(28, 'İlan Satışı');
+    }
+
+    function handleOfferAction(act, oid) {
+      const c = state.garage.find(x => x.id === offCarId);
+      if (!c) return;
+      const o = (c.offers || []).find(x => x.id === oid);
+      if (!o) return;
+      if (act === 'reject') {
+        c.offers = c.offers.filter(x => x.id !== oid);
+        toast('Teklif reddedildi.', 'info');
+        saveGame(); openOffersModal(c.id); renderAll(); return;
+      }
+      if (act === 'accept') {
+        document.getElementById('modal-offers').classList.add('hidden');
+        finalizeCarSale(c, o.amount, !!c.listAsNote);
+        saveGame(); renderAll(); return;
+      }
+      if (act === 'neg') {
+        document.getElementById('modal-offers').classList.add('hidden');
+        if (!consumeEnergy(1)) return;
+        const targetRef = Math.max(o.amount, roundTo(c.listPrice * (c.listAsNote ? 1.05 : 1.0), 5000));
+        openNegotiation({
+          itemName: `${c.name} (${o.buyer})`, role: 'sell', startPrice: o.amount, marketPrice: targetRef, refCost: c.cost, difficulty: c.listPrice <= c.market * 1.02 ? 'Kolay' : 'Orta',
+          onDone: (final) => {
+            if (final === null) return;
+            finalizeCarSale(c, final, !!c.listAsNote);
+          },
+        });
+      }
+    }
+
     function viewEnvanter() {
       const detailCost = hasStaff('detailer') ? 6000 : 12000;
       return `
         <div class="grid lg:grid-cols-2 gap-5">
           <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
-            <h3 class="font-bold text-base text-[#23352f]">Garajdaki Araçlar (${state.garage.length})</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-base text-[#23352f]">Garajdaki Araçlar (${state.garage.length})</h3>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <span class="font-semibold text-stone-500">Teklif Zorluğu:</span>
+                <select id="sel-offer-diff" class="px-2.5 py-1 rounded-lg border border-stone-300 bg-white font-bold text-[#23352f]">
+                  <option value="easy" ${state.offerDifficulty === 'easy' ? 'selected' : ''}>Kolay (Bol Teklif)</option>
+                  <option value="normal" ${(state.offerDifficulty || 'normal') === 'normal' ? 'selected' : ''}>Normal (Gerçekçi)</option>
+                  <option value="hard" ${state.offerDifficulty === 'hard' ? 'selected' : ''}>Zorlu (Sert Piyasa)</option>
+                </select>
+              </div>
+            </div>
             ${state.garage.map(c => `
               <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
                 <div data-act="showdmg" data-src="garage" data-id="${c.id}" class="font-bold text-sm text-[#23352f] cursor-pointer hover:underline">${c.name}
@@ -1609,6 +2738,7 @@
                   ${c.isDamaged && !c.repaired && !c.inRepair ? `<span class="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full">${c.damageType}</span>` : ''}
                   ${c.repaired ? '<span class="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full">Tamir Edildi</span>' : ''}
                   ${c.detailed ? '<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Bakımlı</span>' : ''}
+                  ${c.listed ? `<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full">İlanda • ${calcOfferChance(c).label}</span>` : ''}
                 </div>
                 <div class="text-xs text-stone-600">Maliyet: ${fmtTL(c.cost)} • Piyasa: ${fmtTL(c.market)}</div>
                 ${c.inRepair ? `<div class="w-full h-2 bg-sky-100 rounded-full overflow-hidden"><div class="h-full bg-sky-600" style="width:${Math.round(((c.repairTotalDays - c.repairDaysLeft) / Math.max(1, c.repairTotalDays)) * 100)}%"></div></div>` : ''}
@@ -1617,8 +2747,8 @@
                   ${c.isDamaged && !c.repaired && !c.inRepair ? `<button data-act="repaircar" data-id="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">Sanayide Tamir (${c.repairDays || calcRepairDays(c)} Gün) ⚡1</button>` : ''}
                   ${!c.inRepair ? `
                     <button data-act="detailcar" data-id="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-xs font-semibold cursor-pointer ${c.detailed ? 'opacity-50' : ''}">Pasta-Cila (${fmtTL(detailCost)})</button>
-                    <button data-act="sellcar" data-id="${c.id}" data-note="0" class="px-3 py-1.5 rounded-lg bg-[#23352f] text-white text-xs font-bold cursor-pointer">Peşin Sat ⚡1</button>
-                    <button data-act="sellcar" data-id="${c.id}" data-note="1" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer">Senetli Sat (+%10)</button>
+                    <button data-act="openlisting" data-id="${c.id}" class="px-3 py-1.5 rounded-lg ${c.listed ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#23352f] hover:bg-[#192823]'} text-white text-xs font-bold cursor-pointer">${c.listed ? `✏️ İlan (${fmtTL(c.listPrice)})` : '📢 İlana Koy'}</button>
+                    ${c.listed ? `<button data-act="openoffers" data-id="${c.id}" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">📩 Teklifler (${(c.offers || []).length})</button>` : ''}
                   ` : `<span class="text-xs font-semibold text-sky-800 py-1.5">🔧 Onarım bitene kadar satılamaz</span>`}
                 </div>
               </div>`).join('') || '<p class="text-xs text-stone-500">Garajınız şu an boş.</p>'}
@@ -1818,7 +2948,7 @@
 
     function viewMuteahhit(current, caps) {
       if (current.lv < 6) return lockedBanner(6, 'Müteahhitlik & İnşaat Projeleri', 'Arsa satın alıp apartman/site dikmek veya kat karşılığı proje üstlenmek için Lv. 6 Müteahhit Adayı seviyesine ulaşmalısınız.');
-      const discount = hasStaff('engineer') ? 0.92 : 1.0;
+      const discount = getBuildDiscount();
       return `
         <div class="space-y-5">
           <div class="relative rounded-2xl overflow-hidden border border-stone-200 h-44">
@@ -1826,7 +2956,7 @@
             <div class="absolute inset-0 hero-grad flex items-end justify-between p-5 text-white">
               <div>
                 <h3 class="text-2xl font-extrabold">Müteahhitlik Ofisi &amp; Şantiyeler</h3>
-                <p class="text-xs text-stone-200">Şantiye: ${state.projects.length}/${caps.proj} • ${hasStaff('engineer') ? 'Şantiye şefi aktif (%8 tasarruf)' : 'Kat karşılığı daha az nakit ister'}</p>
+                <p class="text-xs text-stone-200">Şantiye: ${state.projects.length}/${caps.proj} • Maliyet tasarrufu: %${Math.round((1 - discount) * 100)} • Satış bonusu: +%${Math.round((getProjSaleMult('apartman') - 1) * 100)} (Mimar/Mühendis ile artır)</p>
               </div>
             </div>
           </div>
@@ -1871,10 +3001,10 @@
               return `
                 <div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between gap-3 card-hover">
                   <div>
-                    <div class="flex flex-wrap gap-1"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Arsa &amp; Proje</span>${p.isRemote ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900">Çevre İl (+${fmtTL(p.logisticsCost)} • ⚡${p.logisticsEnergy})</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">Kendi İlin</span>`}</div>
+                    <div class="flex flex-wrap gap-1"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${p.projType === 'villa' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">${p.projType === 'villa' ? '🏡 Müstakil / Villa' : '🏢 Apartman / Site'}</span>${p.isRemote ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900">Çevre İl (+${fmtTL(p.logisticsCost)} • ⚡${p.logisticsEnergy})</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">Kendi İlin</span>`}</div>
                     <h4 class="font-bold text-sm text-[#23352f] mt-2">${p.title}</h4>
                     <div class="text-xs text-stone-600 mt-1 space-y-0.5">
-                      <div>Toplam: ${p.totalFlats} Daire • Satış: ~${fmtTL(p.salePerFlat)}</div>
+                      <div>Toplam: ${p.totalFlats} ${p.unitLabel || 'Daire'} • Satış: ~${fmtTL(roundTo(p.salePerFlat * getProjSaleMult(p.projType), 50000))}</div>
                       <div>Süre: ${p.stages} Etap • Ödül: +${p.xpReward} XP</div>
                     </div>
                   </div>
@@ -1903,7 +3033,7 @@
         <div class="space-y-5">
           <div class="bg-white rounded-2xl border border-stone-200 p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="text-lg font-extrabold text-[#23352f]">Rakip Esnaflar &amp; Piyasa Sıralaması</h3>
+              <h3 class="text-lg font-extrabold text-[#23352f]">Rakip Esnaflar (${state.rivals.length} Firma) &amp; Piyasa Sıralaması</h3>
               <p class="text-xs text-stone-600 mt-0.5">Ekonomi Döngüsü: <strong class="text-amber-800">${state.cycle.label}</strong> — ${state.cycle.desc}</p>
             </div>
             <span class="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl">
@@ -1934,68 +3064,284 @@
         </div>`;
     }
 
+    const DEFAULT_AVATAR = { skin: '#f1c27d', hair: 'short', hairColor: '#1f2937', beard: 'stubble', outfit: 'suit', acc: 'none' };
+    const SKIN_TONES = [
+      { id: '#fde2c4', label: 'Açık' },
+      { id: '#f1c27d', label: 'Buğday' },
+      { id: '#e0ac69', label: 'Kumral' },
+      { id: '#c68642', label: 'Esmer' },
+    ];
+    const HAIR_STYLES = [
+      { id: 'short', label: 'Kısa' },
+      { id: 'slick', label: 'Geriye' },
+      { id: 'fade', label: 'Fade' },
+      { id: 'long', label: 'Uzun' },
+      { id: 'bun', label: 'Topuz' },
+      { id: 'bald', label: 'Kel' },
+    ];
+    const HAIR_COLORS = [
+      { id: '#18181b', label: 'Siyah' },
+      { id: '#3b2517', label: 'Koyu Kahve' },
+      { id: '#6b3e26', label: 'Kestane' },
+      { id: '#a17c47', label: 'Sarı/Küllü' },
+      { id: '#9ca3af', label: 'Kır/Gri' },
+    ];
+    const BEARD_STYLES = [
+      { id: 'none', label: 'Yok' },
+      { id: 'stubble', label: 'Kirli' },
+      { id: 'full', label: 'Dolu' },
+      { id: 'mustache', label: 'Bıyık' },
+    ];
+    const OUTFIT_STYLES = [
+      { id: 'suit', label: 'Takım', main: '#1e293b', inner: '#f8fafc', tie: '#991b1b' },
+      { id: 'vest', label: 'Yelek', main: '#334155', inner: '#e2e8f0', tie: '#0f766e' },
+      { id: 'shirt', label: 'Gömlek', main: '#f8fafc', inner: '#cbd5e1', tie: '#1e3a5f' },
+      { id: 'jacket', label: 'Ceket', main: '#44403c', inner: '#f5f5f4', tie: '#d97706' },
+      { id: 'blazer', label: 'Bordo', main: '#581c2b', inner: '#fef2f2', tie: '#1e293b' },
+    ];
+    const ACC_STYLES = [
+      { id: 'none', label: 'Yok' },
+      { id: 'glasses', label: 'Gözlük' },
+      { id: 'sunglasses', label: 'Güneş' },
+    ];
+
+    const TRAINING_DEFS = [
+      { id: 'tr_myk', title: 'MYK Emlak Yetki Belgesi', cost: 140000, desc: 'Emlak komisyonu +%8 • İtibar +2' },
+      { id: 'tr_neg', title: 'İleri İkna & Satış Eğitimi', cost: 160000, desc: 'İlan teklif şansı +%6 • Pazarlık gücü artar' },
+      { id: 'tr_exp', title: 'Oto Ekspertiz & Hasar Uzmanlığı', cost: 180000, desc: 'Tamir maliyeti -%10 • İtibar +2' },
+      { id: 'tr_pm',  title: 'Şantiye & Proje Yönetimi', cost: 260000, desc: 'İnşaat maliyetleri -%5 • İtibar +3' },
+    ];
+
+    function getAvatarCfg() {
+      if (!state || !state.player) return { ...DEFAULT_AVATAR };
+      return { ...DEFAULT_AVATAR, ...(state.player.avatarCfg || {}) };
+    }
+
+    function hasTraining(id) { return state && state.trainings && state.trainings.includes(id); }
+
+    function calcTradeSkills() {
+      const s = state || { dealsWon: 0, stats: {} };
+      const st = s.stats || {};
+      const mk = (pts, perLv = 5) => {
+        const lv = Math.min(10, 1 + Math.floor(pts / perLv));
+        const pct = lv >= 10 ? 100 : Math.round(((pts % perLv) / perLv) * 100);
+        return { lv, pct, pts };
+      };
+      return [
+        { name: 'Pazarlık Ustalığı', desc: 'Tamamlanan her ticari işlemle gelişir.', ...mk(s.dealsWon || 0, 4) },
+        { name: 'Oto & Eksper Bilgisi', desc: 'Araç alım, satış ve tamirleriyle gelişir.', ...mk((st.carsBought || 0) + (st.carsSold || 0) + (st.carsRepaired || 0) * 2, 5) },
+        { name: 'Emlak & Yatırım Zekâsı', desc: 'Kiralık ve emlak anlaşmalarıyla gelişir.', ...mk((st.rentDeals || 0) * 2 + (s.portfolio ? s.portfolio.length : 0), 3) },
+        { name: 'İhale & Proje Liderliği', desc: 'Kazanılan ihaleler ve şantiyelerle gelişir.', ...mk((st.auctionsWon || 0) * 2 + (st.projectsStarted || 0) * 3, 4) },
+      ];
+    }
+
+    function renderAvatarSvg(cfg, sizeCls = 'w-full h-full') {
+      const c = { ...DEFAULT_AVATAR, ...(cfg || {}) };
+      const out = OUTFIT_STYLES.find(x => x.id === c.outfit) || OUTFIT_STYLES[0];
+      const themeBg = (THEMES[state?.player?.theme] || THEMES.emerald).header;
+
+      let backHair = '';
+      let frontHair = '';
+      if (c.hair === 'short') {
+        frontHair = `<path d="M26 42 Q26 17 50 17 Q74 17 74 42 Q66 29 50 28 Q34 29 26 42 Z" fill="${c.hairColor}"/>`;
+      } else if (c.hair === 'slick') {
+        frontHair = `<path d="M25 41 Q24 14 51 15 Q76 16 75 41 Q67 24 49 23 Q32 25 25 41 Z" fill="${c.hairColor}"/><path d="M35 20 Q50 16 65 21" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" fill="none"/>`;
+      } else if (c.hair === 'fade') {
+        frontHair = `<path d="M29 36 Q28 16 50 15 Q72 16 71 36 Q66 26 50 26 Q34 26 29 36 Z" fill="${c.hairColor}"/><rect x="25" y="34" width="4" height="10" rx="2" fill="${c.hairColor}" opacity="0.5"/><rect x="71" y="34" width="4" height="10" rx="2" fill="${c.hairColor}" opacity="0.5"/>`;
+      } else if (c.hair === 'long') {
+        backHair = `<path d="M20 42 Q20 15 50 15 Q80 15 80 42 L82 74 Q74 78 68 72 L32 72 Q26 78 18 74 Z" fill="${c.hairColor}"/>`;
+        frontHair = `<path d="M25 42 Q25 17 50 17 Q75 17 75 42 Q64 26 50 26 Q36 26 25 42 Z" fill="${c.hairColor}"/>`;
+      } else if (c.hair === 'bun') {
+        backHair = `<circle cx="50" cy="14" r="10" fill="${c.hairColor}"/>`;
+        frontHair = `<path d="M25 43 Q25 18 50 18 Q75 18 75 43 Q64 27 50 27 Q36 27 25 43 Z" fill="${c.hairColor}"/>`;
+      }
+
+      let beardSvg = '';
+      if (c.beard === 'stubble') {
+        beardSvg = `<path d="M30 55 Q50 74 70 55 Q68 68 50 71 Q32 68 30 55 Z" fill="${c.hairColor}" opacity="0.28"/>`;
+      } else if (c.beard === 'full') {
+        beardSvg = `<path d="M28 52 Q30 74 50 76 Q70 74 72 52 Q64 62 50 62 Q36 62 28 52 Z" fill="${c.hairColor}"/><path d="M40 57 Q50 53 60 57" stroke="${c.skin}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      } else if (c.beard === 'mustache') {
+        beardSvg = `<path d="M39 58 Q45 53 50 57 Q55 53 61 58 Q55 61 50 59 Q45 61 39 58 Z" fill="${c.hairColor}"/>`;
+      }
+
+      let accSvg = '';
+      if (c.acc === 'glasses') {
+        accSvg = `<rect x="33" y="42" width="14" height="9" rx="2.5" fill="rgba(255,255,255,0.2)" stroke="#1e293b" stroke-width="1.8"/><rect x="53" y="42" width="14" height="9" rx="2.5" fill="rgba(255,255,255,0.2)" stroke="#1e293b" stroke-width="1.8"/><line x1="47" y1="46" x2="53" y2="46" stroke="#1e293b" stroke-width="1.8"/>`;
+      } else if (c.acc === 'sunglasses') {
+        accSvg = `<rect x="32" y="41" width="15" height="10" rx="3" fill="#09090b"/><rect x="53" y="41" width="15" height="10" rx="3" fill="#09090b"/><line x1="47" y1="45" x2="53" y2="45" stroke="#09090b" stroke-width="2"/><line x1="35" y1="43" x2="40" y2="43" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 100 100" class="${sizeCls}">
+          <defs>
+            <linearGradient id="avbg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${themeBg}"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <rect width="100" height="100" fill="url(#avbg)"/>
+          <circle cx="50" cy="40" r="36" fill="rgba(255,255,255,0.08)"/>
+          ${backHair}
+          <!-- Omuz & Kıyafet -->
+          <path d="M12 100 Q16 74 50 74 Q84 74 88 100 Z" fill="${out.main}"/>
+          <polygon points="41,74 50,94 59,74" fill="${out.inner}"/>
+          ${c.outfit !== 'shirt' ? `<polygon points="48,79 52,79 54,100 46,100" fill="${out.tie}"/>` : ''}
+          <!-- Boyun -->
+          <rect x="42" y="64" width="16" height="15" rx="6" fill="${c.skin}"/>
+          <!-- Kulaklar -->
+          <circle cx="26" cy="48" r="5" fill="${c.skin}"/>
+          <circle cx="74" cy="48" r="5" fill="${c.skin}"/>
+          <!-- Yüz -->
+          <rect x="27" y="24" width="46" height="46" rx="22" fill="${c.skin}"/>
+          <!-- Kaşlar & Gözler -->
+          <path d="M35 40 Q40 37 45 40" stroke="${c.hairColor}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M55 40 Q60 37 65 40" stroke="${c.hairColor}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="40" cy="46" r="2.6" fill="#0f172a"/>
+          <circle cx="60" cy="46" r="2.6" fill="#0f172a"/>
+          <!-- Burun & Tebessüm -->
+          <path d="M50 47 L49 53 L52 53" stroke="rgba(0,0,0,0.22)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          <path d="M43 59 Q50 64 57 59" stroke="#7f1d1d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          ${beardSvg}
+          ${frontHair}
+          ${accSvg}
+        </svg>`;
+    }
+
     function viewProfil() {
       const p = state.player || { name: 'Patron', avatar: 'm1', perk: 'pazarlikci', theme: 'emerald' };
+      const cfg = getAvatarCfg();
+      const skills = calcTradeSkills();
       return `
-        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-stone-200 p-6 space-y-5 shadow-sm">
-          <div class="flex items-center gap-4">
-            <img src="${AVATAR_URLS[p.avatar] || AVATAR_URLS.m1}" alt="Avatar" class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-400" />
-            <div>
-              <h3 class="text-xl font-extrabold text-[#23352f]">Karakter Düzenleme</h3>
-              <p class="text-xs text-stone-500">Görünümünüz, uzmanlığınız ve arayüz renginiz anında kaydedilir.</p>
+        <div class="grid lg:grid-cols-12 gap-5">
+          <!-- SOL: AVATAR OLUŞTURUCU -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 p-5 space-y-4 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-extrabold text-[#23352f]">Avatar Özelleştirme</h3>
+                <p class="text-[11px] text-stone-500">Saç, sakal, ten, kıyafet ve aksesuar seç.</p>
+              </div>
+              <button data-avrand="1" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-bold cursor-pointer">🎲 Rastgele</button>
+            </div>
+            <div class="flex justify-center">
+              <div class="w-36 h-36 rounded-3xl overflow-hidden border-4 border-amber-400/90 shadow-lg">
+                ${renderAvatarSvg(cfg)}
+              </div>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="font-bold text-stone-500 uppercase text-[10px] mb-1">Ten Rengi</div>
+                <div class="flex gap-2">
+                  ${SKIN_TONES.map(t => `<button data-avset="skin" data-val="${t.id}" title="${t.label}" class="w-8 h-8 rounded-full border-2 cursor-pointer ${cfg.skin === t.id ? 'border-emerald-600 scale-110' : 'border-stone-300'}" style="background:${t.id}"></button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-stone-500 uppercase text-[10px] mb-1">Saç Modeli</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${HAIR_STYLES.map(h => `<button data-avset="hair" data-val="${h.id}" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${cfg.hair === h.id ? 'bg-[#23352f] text-white' : 'bg-stone-100 text-stone-700'}">${h.label}</button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-stone-500 uppercase text-[10px] mb-1">Saç Rengi</div>
+                <div class="flex gap-2">
+                  ${HAIR_COLORS.map(h => `<button data-avset="hairColor" data-val="${h.id}" title="${h.label}" class="w-7 h-7 rounded-full border-2 cursor-pointer ${cfg.hairColor === h.id ? 'border-amber-500 scale-110' : 'border-stone-300'}" style="background:${h.id}"></button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-stone-500 uppercase text-[10px] mb-1">Sakal / Bıyık</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${BEARD_STYLES.map(b => `<button data-avset="beard" data-val="${b.id}" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${cfg.beard === b.id ? 'bg-[#23352f] text-white' : 'bg-stone-100 text-stone-700'}">${b.label}</button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-stone-500 uppercase text-[10px] mb-1">Kıyafet</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${OUTFIT_STYLES.map(o => `<button data-avset="outfit" data-val="${o.id}" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${cfg.outfit === o.id ? 'bg-[#23352f] text-white' : 'bg-stone-100 text-stone-700'}">${o.label}</button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-stone-500 uppercase text-[10px] mb-1">Aksesuar</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${ACC_STYLES.map(a => `<button data-avset="acc" data-val="${a.id}" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${cfg.acc === a.id ? 'bg-[#23352f] text-white' : 'bg-stone-100 text-stone-700'}">${a.label}</button>`).join('')}
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Karakter Adı</label>
-              <input id="prof-name" type="text" value="${p.name}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold" />
+          <!-- SAĞ: BİLGİLER + YETENEKLER + EĞİTİM & SERTİFİKALAR -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4 shadow-sm">
+              <h3 class="text-lg font-extrabold text-[#23352f]">Kimlik, Uzmanlık &amp; Bölge</h3>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Karakter Adı</label>
+                  <input id="prof-name" type="text" value="${p.name}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Dükkan Adı</label>
+                  <input id="prof-shop" type="text" value="${state.shopName}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold" />
+                </div>
+              </div>
+              <div>
+                <div class="text-xs font-bold uppercase text-stone-500 mb-1.5">Esnaf Uzmanlığı (Pasif Bonus)</div>
+                <div class="grid sm:grid-cols-3 gap-2">
+                  ${Object.entries(PERKS).map(([k, v]) => `
+                    <button data-perk="${k}" class="p-2.5 rounded-xl border text-left cursor-pointer ${p.perk === k ? 'bg-emerald-50 border-emerald-500' : 'bg-stone-50 border-stone-200'}">
+                      <div class="font-bold text-xs text-[#23352f]">${v.label}</div>
+                      <div class="text-[10px] text-stone-600 mt-0.5">${v.desc}</div>
+                    </button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="text-xs font-bold uppercase text-stone-500 mb-1.5">Tema Rengi</div>
+                <div class="flex flex-wrap gap-2">
+                  ${Object.entries(THEMES).map(([k, v]) => `
+                    <button data-theme="${k}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer ${p.theme === k ? 'ring-2 ring-offset-2 ring-amber-400' : ''}" style="background:${v.header}">${v.label}</button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <label for="prof-city" class="block text-xs font-bold uppercase text-stone-500 mb-1">Merkez İl (Taşınma)</label>
+                <select id="prof-city" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm font-semibold bg-white">
+                  ${Object.entries(CITIES).map(([k, v]) => `<option value="${k}" ${(state.homeCity || 'Balıkesir') === k ? 'selected' : ''}>${k} (${v.region}) — Ort. ${Math.round(v.m2/1000)}B TL/m²</option>`).join('')}
+                </select>
+              </div>
+              <button id="prof-save" class="px-5 py-2.5 rounded-xl bg-[#23352f] hover:bg-[#192823] text-white text-sm font-bold cursor-pointer">Değişiklikleri Kaydet</button>
             </div>
-            <div>
-              <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Dükkan Adı</label>
-              <input id="prof-shop" type="text" value="${state.shopName}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold" />
+
+            <!-- İŞ YAPTIKÇA GELİŞEN YETENEKLER -->
+            <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-3 shadow-sm">
+              <h3 class="text-base font-extrabold text-[#23352f]">İş Yaptıkça Gelişen Yetenekler</h3>
+              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                ${skills.map(sk => `
+                  <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+                    <div class="flex justify-between font-bold text-[#23352f]"><span>${sk.name}</span><span class="text-emerald-700">Lv. ${sk.lv}/10</span></div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 transition-all" style="width:${sk.pct}%"></div></div>
+                    <div class="text-[10px] text-stone-500">${sk.desc}</div>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            <!-- EĞİTİM & SERTİFİKA SİSTEMİ -->
+            <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-3 shadow-sm">
+              <h3 class="text-base font-extrabold text-[#23352f]">Eğitim &amp; Mesleki Sertifikalar</h3>
+              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                ${TRAINING_DEFS.map(tr => {
+                  const done = hasTraining(tr.id);
+                  return `
+                    <div class="p-3.5 rounded-xl border ${done ? 'bg-emerald-50 border-emerald-300' : 'bg-stone-50 border-stone-200'} flex flex-col justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-[#23352f]">${tr.title}</div>
+                        <div class="text-[11px] text-stone-600 mt-0.5">${tr.desc}</div>
+                      </div>
+                      ${done
+                        ? `<span class="text-[11px] font-bold text-emerald-800">✓ Sertifika Alındı</span>`
+                        : `<button data-act="buytraining" data-tid="${tr.id}" class="py-1.5 px-3 rounded-lg bg-[#23352f] hover:bg-[#192823] text-white font-bold cursor-pointer">Eğitim Al (${fmtTL(tr.cost)})</button>`}
+                    </div>`;
+                }).join('')}
+              </div>
             </div>
           </div>
-
-          <div>
-            <div class="text-xs font-bold uppercase text-stone-500 mb-2">Avatar Seçimi</div>
-            <div class="flex gap-3">
-              <button data-av="m1" class="p-1.5 rounded-2xl border-2 cursor-pointer ${p.avatar === 'm1' ? 'border-emerald-600' : 'border-stone-200'}">
-                <img src="${AVATAR_URLS.m1}" class="w-16 h-16 rounded-xl object-cover" />
-              </button>
-              <button data-av="f1" class="p-1.5 rounded-2xl border-2 cursor-pointer ${p.avatar === 'f1' ? 'border-emerald-600' : 'border-stone-200'}">
-                <img src="${AVATAR_URLS.f1}" class="w-16 h-16 rounded-xl object-cover" />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <div class="text-xs font-bold uppercase text-stone-500 mb-2">Esnaf Uzmanlığı (Pasif Bonus)</div>
-            <div class="grid sm:grid-cols-3 gap-2.5">
-              ${Object.entries(PERKS).map(([k, v]) => `
-                <button data-perk="${k}" class="p-3 rounded-xl border text-left cursor-pointer ${p.perk === k ? 'bg-emerald-50 border-emerald-500' : 'bg-stone-50 border-stone-200'}">
-                  <div class="font-bold text-xs text-[#23352f]">${v.label}</div>
-                  <div class="text-[11px] text-stone-600 mt-0.5">${v.desc}</div>
-                </button>`).join('')}
-            </div>
-          </div>
-
-          <div>
-            <div class="text-xs font-bold uppercase text-stone-500 mb-2">Tema Rengi</div>
-            <div class="flex flex-wrap gap-2">
-              ${Object.entries(THEMES).map(([k, v]) => `
-                <button data-theme="${k}" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${p.theme === k ? 'ring-2 ring-offset-2 ring-amber-400' : ''}" style="background:${v.header}">${v.label}</button>`).join('')}
-            </div>
-          </div>
-
-          <div>
-            <label for="prof-city" class="block text-xs font-bold uppercase text-stone-500 mb-1">Merkez İl (Taşınma — Emlak &amp; Çevre İl Projelerini Günceller)</label>
-            <select id="prof-city" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold bg-white">
-              ${Object.entries(CITIES).map(([k, v]) => `<option value="${k}" ${(state.homeCity || 'Balıkesir') === k ? 'selected' : ''}>${k} (${v.region}) — Ort. ${Math.round(v.m2/1000)}B TL/m²</option>`).join('')}
-            </select>
-          </div>
-
-          <button id="prof-save" class="px-5 py-2.5 rounded-xl bg-[#23352f] hover:bg-[#192823] text-white text-sm font-bold cursor-pointer">Değişiklikleri Kaydet</button>
         </div>`;
     }
 
@@ -2007,7 +3353,19 @@
       document.querySelectorAll('[data-prjfilter]').forEach(b => b.addEventListener('click', () => { projRegionFilter = b.dataset.prjfilter; renderAll(); }));
       const selSort = document.getElementById('sel-car-sort');
       if (selSort) selSort.addEventListener('change', (e) => { carSort = e.target.value; renderAll(); });
-      document.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', () => { state.player.avatar = b.dataset.av; saveGame(); renderAll(); }));
+      const selOffDiff = document.getElementById('sel-offer-diff');
+      if (selOffDiff) selOffDiff.addEventListener('change', (e) => { state.offerDifficulty = e.target.value; saveGame(); renderAll(); toast(`Teklif zorluğu: ${e.target.options[e.target.selectedIndex].text}`, 'info'); });
+      document.querySelectorAll('[data-avset]').forEach(b => b.addEventListener('click', () => {
+        state.player.avatarCfg = { ...getAvatarCfg(), [b.dataset.avset]: b.dataset.val };
+        saveGame(); renderAll();
+      }));
+      document.querySelectorAll('[data-avrand]').forEach(b => b.addEventListener('click', () => {
+        state.player.avatarCfg = {
+          skin: pick(SKIN_TONES).id, hair: pick(HAIR_STYLES).id, hairColor: pick(HAIR_COLORS).id,
+          beard: pick(BEARD_STYLES).id, outfit: pick(OUTFIT_STYLES).id, acc: pick(ACC_STYLES).id,
+        };
+        saveGame(); renderAll();
+      }));
       document.querySelectorAll('[data-perk]').forEach(b => b.addEventListener('click', () => { state.player.perk = b.dataset.perk; saveGame(); renderAll(); }));
       document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => { state.player.theme = b.dataset.theme; saveGame(); renderAll(); }));
       const pSave = document.getElementById('prof-save');
@@ -2118,6 +3476,22 @@
         saveGame(); renderAll(); return;
       }
       if (act === 'showdmg') { openDamageModal(id, ds.src || 'auto'); return; }
+      if (act === 'joinauc') { openAuctionModal(id); return; }
+      if (act === 'openlisting') { openListingModal(id); return; }
+      if (act === 'openoffers') { openOffersModal(id); return; }
+      if (act === 'buytraining') {
+        const tr = TRAINING_DEFS.find(x => x.id === ds.tid);
+        if (!tr || hasTraining(tr.id)) return;
+        if (state.cash < tr.cost) { toast(`Bu eğitim için ${fmtTL(tr.cost)} gerekiyor.`, 'err'); return; }
+        state.cash -= tr.cost;
+        state.trainings = state.trainings || [];
+        state.trainings.push(tr.id);
+        if (tr.id === 'tr_myk' || tr.id === 'tr_exp') state.rep = Math.min(100, state.rep + 2);
+        if (tr.id === 'tr_pm') state.rep = Math.min(100, state.rep + 3);
+        state.history.unshift(`Gün ${state.day}: Sertifika alındı — ${tr.title}.`);
+        sfxSuccess(); toast(`${tr.title} tamamlandı!`, 'ok'); addXp(45, 'Mesleki Eğitim');
+        saveGame(); renderAll(); return;
+      }
       if (act === 'tradecar') { openTradeModal(id); return; }
 
       if (act === 'inspect') {
@@ -2155,7 +3529,7 @@
       if (act === 'propdeal') {
         const p = state.propMarket.find(x => x.id === id);
         if (!p || !consumeEnergy(1)) return;
-        const commBonus = (hasStaff('broker') ? 1.15 : 1.0) * ((state.player && state.player.perk === 'emlakci') ? 1.12 : 1.0);
+        const commBonus = (hasStaff('broker') ? 1.15 : 1.0) * ((state.player && state.player.perk === 'emlakci') ? 1.12 : 1.0) * (hasTraining('tr_myk') ? 1.08 : 1.0);
         if (p.mode === 'Kiralık Aracılık') {
           openNegotiation({
             itemName: `${p.city}/${p.district} Kiralık`, role: 'sell', startPrice: roundTo(p.rent * 0.9, 500), marketPrice: p.rent, difficulty: p.diff,
@@ -2202,7 +3576,7 @@
         const c = state.garage.find(x => x.id === id);
         if (!c || !c.isDamaged || c.repaired || c.inRepair) return;
         ensureCarParts(c);
-        const finalRepCost = Math.round(c.repairCost * ((state.player && state.player.perk === 'tamirci') ? 0.85 : 1.0));
+        const finalRepCost = Math.round(c.repairCost * ((state.player && state.player.perk === 'tamirci') ? 0.85 : 1.0) * (hasTraining('tr_exp') ? 0.90 : 1.0));
         if (state.cash < finalRepCost) { toast(`Tamir için ${fmtTL(finalRepCost)} gerekiyor.`, 'err'); return; }
         if (!consumeEnergy(1)) return;
         const days = calcRepairDays(c);
@@ -2232,6 +3606,9 @@
         if (state.cash < u.cost) { toast(`Yükseltme için ${fmtTL(u.cost)} gerekiyor.`, 'err'); return; }
         state.cash -= u.cost; state.upgrades.push(u.id);
         if (u.id === 'vitrin') state.rep = Math.min(100, state.rep + 3);
+        if (u.id === 'lounge') state.rep = Math.min(100, state.rep + 2);
+        if (u.id === 'tower') state.rep = Math.min(100, state.rep + 5);
+        if (u.id === 'holding') state.rep = Math.min(100, state.rep + 6);
         state.history.unshift(`Gün ${state.day}: Dükkan yükseltildi — ${u.name}.`);
         sfxSuccess(); toast(`${u.name} kuruldu!`, 'ok'); saveGame(); renderAll(); return;
       }
@@ -2333,7 +3710,7 @@
         const term = parseInt(document.getElementById('loan-term').value, 10);
         const lim = calcLoanLimit();
         if (!amt || amt < 50000 || amt > lim) { toast(`Tutar 50.000 TL - ${fmtTL(lim)} arasında olmalı.`, 'err'); return; }
-        const rate = 0.045 + Math.max(-0.02, state.event.rate);
+        const rate = Math.max(0.02, 0.045 + Math.max(-0.02, state.event.rate) + (state.activeShock ? state.activeShock.rateDelta : 0));
         const inst = roundTo((amt * (1 + rate * term)) / term, 1000);
         state.loans.push({ id: state.nextId++, type: 'Esnaf Ticari Kredi', remaining: inst * term, installment: inst, left: term, nextDay: state.day + 5 });
         state.cash += amt;
@@ -2355,7 +3732,7 @@
         if (state.projects.length >= caps.proj) { toast(`Şantiye limitiniz dolu (${caps.proj}).`, 'err'); return; }
         const tpl = state.projectMarket.find(x => x.id === id);
         if (!tpl) return;
-        const discount = hasStaff('engineer') ? 0.92 : 1.0;
+        const discount = getBuildDiscount();
         const isKK = ds.mode === 'kk';
         const totalCost = roundTo((isKK ? tpl.totalCost * 0.58 : tpl.totalCost) * discount, 100000);
         const myFlats = isKK ? Math.round(tpl.totalFlats * 0.55) : tpl.totalFlats;
@@ -2367,8 +3744,9 @@
         state.cash -= (firstStep + logCost);
         state.projects.push({
           id: state.nextId++, title: tpl.title, mode: isKK ? 'Kat Karşılığı' : 'Kendi Arsası',
-          myFlats, salePerFlat: tpl.salePerFlat, stages: tpl.stages, done: 1,
-          invested: firstStep, remainingCost: totalCost - firstStep, xpReward: tpl.xpReward,
+          projType: tpl.projType || 'apartman', unitLabel: tpl.unitLabel || 'Daire',
+          myFlats, salePerFlat: roundTo(tpl.salePerFlat * getProjSaleMult(tpl.projType), 50000), stages: tpl.stages, done: 1,
+          invested: firstStep, remainingCost: totalCost - firstStep, xpReward: hasStaff('architect') ? Math.round(tpl.xpReward * 1.15) : tpl.xpReward,
         });
         state.stats.projectsStarted++;
         state.projectMarket = state.projectMarket.filter(x => x.id !== id);
@@ -2379,7 +3757,7 @@
       if (act === 'buildstep') {
         const pr = state.projects.find(x => x.id === id);
         if (!pr || !consumeEnergy(2)) return;
-        const discount = hasStaff('engineer') ? 0.92 : 1.0;
+        const discount = getBuildDiscount();
         const stepCost = roundTo((pr.remainingCost / Math.max(1, pr.stages - pr.done)) * discount, 50000);
         if (state.cash < stepCost) { state.energy += 2; toast(`Bu etap için ${fmtTL(stepCost)} gerekiyor.`, 'err'); return; }
         state.cash -= stepCost; pr.invested += stepCost; pr.remainingCost = Math.max(0, pr.remainingCost - stepCost); pr.done += 1;
@@ -2427,8 +3805,9 @@
       document.getElementById('btn-sound').addEventListener('click', (e) => { soundEnabled = !soundEnabled; e.target.textContent = soundEnabled ? '🔊' : '🔇'; const bm = document.getElementById('btn-sound-m'); if (bm) bm.textContent = e.target.textContent; });
       document.getElementById('btn-overtime').addEventListener('click', () => {
         if (state.overtimeUsedToday) { toast('Ek mesai günde 1 kez kullanılabilir.', 'err'); return; }
-        if (state.cash < 15000) { toast('Ek mesai için 15.000 TL gerekli.', 'err'); return; }
-        state.cash -= 15000; state.energy += 2; state.overtimeUsedToday = true;
+        const otCost = hasUpgrade('lounge') ? 10000 : 15000;
+        if (state.cash < otCost) { toast(`Ek mesai için ${fmtTL(otCost)} gerekli.`, 'err'); return; }
+        state.cash -= otCost; state.energy += 2; state.overtimeUsedToday = true;
         sfxSuccess(); toast('Çaylar söylendi! +2 Enerji eklendi (-15.000 TL).', 'ok'); saveGame(); renderAll();
       });
       document.getElementById('btn-next-day').addEventListener('click', advanceDay);
@@ -2436,6 +3815,72 @@
       document.getElementById('day-modal-ok').addEventListener('click', () => document.getElementById('modal-day').classList.add('hidden'));
       document.getElementById('trade-close').addEventListener('click', () => document.getElementById('modal-trade').classList.add('hidden'));
       document.getElementById('dmg-close').addEventListener('click', () => document.getElementById('modal-damage').classList.add('hidden'));
+      document.getElementById('auc-quit').addEventListener('click', () => { document.getElementById('modal-auction').classList.add('hidden'); aucState = null; });
+      document.getElementById('lst-close').addEventListener('click', () => document.getElementById('modal-listing').classList.add('hidden'));
+      document.getElementById('off-close').addEventListener('click', () => document.getElementById('modal-offers').classList.add('hidden'));
+      document.getElementById('lst-price').addEventListener('input', updateListingGauge);
+      document.getElementById('lst-desc').addEventListener('input', updateListingGauge);
+      document.getElementById('lst-boost').addEventListener('change', updateListingGauge);
+      document.getElementById('lst-slider').addEventListener('input', (e) => {
+        const c = state.garage.find(x => x.id === lstCarId); if (!c) return;
+        document.getElementById('lst-price').value = roundTo(c.market * (Number(e.target.value) / 100), 5000);
+        updateListingGauge();
+      });
+      document.querySelectorAll('[data-lsttag]').forEach(b => b.addEventListener('click', () => {
+        const ta = document.getElementById('lst-desc');
+        ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + b.dataset.lsttag;
+        updateListingGauge();
+      }));
+      document.getElementById('lst-exp-btn').addEventListener('click', () => {
+        const c = state.garage.find(x => x.id === lstCarId); if (!c || c.inspected) return;
+        if (state.cash < 6500) { toast('Ekspertiz raporu için 6.500 TL gerekli.', 'err'); return; }
+        state.cash -= 6500; c.inspected = true;
+        if (c.hiddenFault) { c.market = Math.max(200000, c.market - c.faultCost); if (c.parts) c.parts.motor = 'fault'; }
+        sfxSuccess(); toast('Ekspertiz raporu eklendi!', 'ok'); saveGame(); openListingModal(c.id);
+      });
+      document.getElementById('lst-remove-btn').addEventListener('click', () => {
+        const c = state.garage.find(x => x.id === lstCarId); if (!c) return;
+        c.listed = false; c.offers = [];
+        document.getElementById('modal-listing').classList.add('hidden');
+        toast('İlan yayından kaldırıldı.', 'info'); saveGame(); renderAll();
+      });
+      document.getElementById('lst-publish-btn').addEventListener('click', () => {
+        const c = state.garage.find(x => x.id === lstCarId); if (!c) return;
+        const price = parseInt(document.getElementById('lst-price').value, 10);
+        if (!price || price < 100000) { toast('Geçerli bir ilan fiyatı girin.', 'err'); return; }
+        const asNote = document.querySelector('input[name="lst-pay"]:checked')?.value === 'note';
+        if (asNote && getLevelInfo(state.xp).current.lv < 4) { toast('Senetli satış Lv. 4 Usta Esnaf seviyesinde açılır.', 'err'); return; }
+        const wantBoost = document.getElementById('lst-boost').checked;
+        if (wantBoost && !c.boosted) {
+          if (state.cash < 12000) { toast('Vitrin ilanı için 12.000 TL gerekli.', 'err'); return; }
+          state.cash -= 12000; c.boosted = true;
+        }
+        const wasListed = !!c.listed;
+        c.listed = true;
+        c.listPrice = roundTo(price, 5000);
+        c.listDesc = document.getElementById('lst-desc').value.trim();
+        c.listAsNote = asNote;
+        c.offers = c.offers || [];
+        // İyi fiyatlandıysa hemen 1 ilk teklif gelebilir
+        const ch = calcOfferChance(c);
+        if (!wasListed && Math.random() < ch.chance * 0.85) {
+          const firstOff = genBuyerOffer(c);
+          c.offers.unshift(firstOff);
+          toast(`İlan yayında! İlk teklif geldi: ${firstOff.buyer} (${fmtTL(firstOff.amount)})`, 'ok');
+        } else {
+          toast(`İlan yayında! (Teklif Kolaylığı: ${ch.label})`, 'ok');
+        }
+        sfxSuccess();
+        document.getElementById('modal-listing').classList.add('hidden');
+        saveGame(); renderAll();
+      });
+      document.getElementById('auc-bid-btn').addEventListener('click', submitAuctionBid);
+      document.getElementById('auc-dmg-btn').addEventListener('click', () => { if (aucState) openDamageModal(aucState.car.id, 'auto'); });
+      document.querySelectorAll('.auc-quick').forEach(b => b.addEventListener('click', () => {
+        if (!aucState) return;
+        const step = parseInt(b.dataset.aucstep, 10);
+        document.getElementById('auc-bid-input').value = aucState.currentBid + step;
+      }));
       document.getElementById('end-continue').addEventListener('click', () => document.getElementById('modal-end').classList.add('hidden'));
       document.getElementById('end-restart').addEventListener('click', () => {
         document.getElementById('modal-end').classList.add('hidden');
@@ -2448,6 +3893,7 @@
         sfxClick();
         renderAll();
         btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (window.innerWidth < 768 && window.scrollY > 40) window.scrollTo({ top: 0, behavior: 'smooth' });
       }));
       const bSoundM = document.getElementById('btn-sound-m');
       if (bSoundM) bSoundM.addEventListener('click', () => {
@@ -2476,11 +3922,6 @@
         });
       });
     });
-  </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
   </script>
 </body>
 </html>
