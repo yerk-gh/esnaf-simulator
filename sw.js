@@ -1,4 +1,4 @@
-const CACHE = 'esnaf-sim-v8-0';
+const CACHE = 'esnaf-sim-v8-1';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
